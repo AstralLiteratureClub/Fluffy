@@ -122,14 +122,11 @@ public final class CombatManager implements Manager {
                             // Delete the tag if the ticks are done
                             if (tag.getVictimTicksLeft() < 0 || tag.getAttackerTicksLeft() < 0) {
                                 deleteList.add(key);
-                                // Continue with the checks to make sure it is not ended
+                                combatEnded.put(tag, Quartet.immutable(tag.getVictim().getUniqueId(), tag.getVictimTicksLeft() < 0,
+                                        tag.getAttacker() instanceof BlockCombatUser ? null : tag.getAttacker().getUniqueId(), tag.getAttackerTicksLeft() < 0));
                             } else {
                                 userTags.get(ids[0]).add(tag);
                                 userTags.get(ids[1]).add(tag);
-
-                                // Checking combat timers
-                                combatEnded.put(tag, Quartet.immutable(tag.getVictim().getUniqueId(), tag.getVictimTicksLeft() < 0,
-                                        tag.getAttacker() instanceof BlockCombatUser ? null : tag.getAttacker().getUniqueId(), tag.getAttackerTicksLeft() < 0));
 
                                 // Setting the victim's latest tag
                                 CombatUser combatUser = tag.getVictim();

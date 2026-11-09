@@ -13,7 +13,6 @@ import java.util.*;
 public class UserManager implements Manager {
 	private final FluffyCombat fluffyCombat;
 	private final Map<UUID, CombatUser> users = new LinkedHashMap<>();
-	private final Set<CombatUser> requireSave = new HashSet<>();
 
 	/**
 	 * Creates new instance of user manager.
@@ -32,7 +31,6 @@ public class UserManager implements Manager {
 						}
 						if (!user.getPlayer().isOnline()) {
 							removeList.add(user.getUniqueId());
-							requireSave.add(user);
 						}
 					}
 					for (UUID uuid : removeList) {

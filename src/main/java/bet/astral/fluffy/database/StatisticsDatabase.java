@@ -21,8 +21,8 @@ public class StatisticsDatabase extends Connect{
     @Override
     public Connection connect() {
         File file = new File(getFluffy().getDataFolder(), "users.db");
-        if (file.getParentFile().exists()) {
-            file.getParentFile().mkdir();
+        if (!file.getParentFile().exists()) {
+            file.getParentFile().mkdirs();
         }
 
         try {
@@ -34,10 +34,14 @@ public class StatisticsDatabase extends Connect{
     @Override
     public void onEnable() {
         try {
-            PreparedStatement statement = getConnection().prepareStatement("CREATE TABLE IF NOT EXISTS stats (uniqueId VARCHAR(36), " +
-                    "kills INT, killsAnchor INT, killsCrystal INT, killsTNT INT, killsBed INT, deaths INT, deathsAnchor INT, deathsCrystal INT, deathsTNT INT, deathsBed INT, killstreak INT" +
-                    ", highestKillstreak INT, deathstreak INT, highestDeathstreak INT, combatLogStreak INT, combatLogs INT," +
-                    "killsTotem INT, killstreakTotem INT, highestKillstreakTotem INT, deathsTotem INT, deathstreakTotem INT, highestDeathstreakTotem INT)");
+            PreparedStatement statement = getConnection().prepareStatement("CREATE TABLE IF NOT EXISTS stats (" +
+                    "uniqueId VARCHAR(36) PRIMARY KEY, " +
+                    "kills INT DEFAULT 0, killsAnchor INT DEFAULT 0, killsCrystal INT DEFAULT 0, killsTNT INT DEFAULT 0, killsBed INT DEFAULT 0, " +
+                    "deaths INT DEFAULT 0, deathsAnchor INT DEFAULT 0, deathsCrystal INT DEFAULT 0, deathsTNT INT DEFAULT 0, deathsBed INT DEFAULT 0, " +
+                    "killstreak INT DEFAULT 0, highestKillstreak INT DEFAULT 0, deathstreak INT DEFAULT 0, highestDeathstreak INT DEFAULT 0, " +
+                    "combatLogStreak INT DEFAULT 0, combatLogs INT DEFAULT 0, " +
+                    "killsTotem INT DEFAULT 0, killstreakTotem INT DEFAULT 0, highestKillstreakTotem INT DEFAULT 0, " +
+                    "deathsTotem INT DEFAULT 0, deathstreakTotem INT DEFAULT 0, highestDeathstreakTotem INT DEFAULT 0)");
             statement.execute();
             statement.close();
         } catch (SQLException e) {
@@ -105,7 +109,7 @@ public class StatisticsDatabase extends Connect{
                                     "combatLogs," +
                                     "killsTotem," +
                                     "killstreakTotem," +
-                                    "highestDeathstreakTotem," +
+                                    "highestKillstreakTotem," +
                                     "deathsTotem," +
                                     "deathstreakTotem," +
                                     "highestDeathstreakTotem) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -191,7 +195,7 @@ public class StatisticsDatabase extends Connect{
                 throw new RuntimeException(e);
             }
         });
-        return future.exceptionally(exception("Encountered error while trying to get combat log of "+ uniqueId.toString()));
+        return future.exceptionally(exception("Encountered error while trying to get stats of "+ uniqueId.toString()));
 
     }
 }

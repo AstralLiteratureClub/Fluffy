@@ -107,8 +107,9 @@ public class HookManager implements Manager {
 			state=HookState.HOOK_NOT_FOUND;
 			fluffyCombat.getComponentLogger().warn("Couldn't find the hook plugin for: {}", name);
 		} else {
-            if (getFluffyCombat().getConfig().get("hooks."+name+".enabled") == null) {
-                getFluffyCombat().getConfig().set("hooks."+name+".enabled", false);
+            String configKey = "hooks." + name.toLowerCase() + ".enabled";
+            if (getFluffyCombat().getConfig().get(configKey) == null) {
+                getFluffyCombat().getConfig().set(configKey, false);
                 try {
                     getFluffyCombat().getConfig().save(new File(getFluffyCombat().getDataFolder(), "config.yml"));
                 } catch (IOException e) {
@@ -118,7 +119,7 @@ public class HookManager implements Manager {
                 fluffyCombat.getComponentLogger().warn("The hook has been set to state: false");
                 state = HookState.NOT_HOOKED;
             } else if (!javaPlugin.isEnabled()){
-                if (!getFluffyCombat().getConfig().getBoolean("hooks."+name+".enabled", false)){
+                if (!getFluffyCombat().getConfig().getBoolean(configKey, false)){
                     state=HookState.NOT_HOOKED;
 					fluffyCombat.getComponentLogger().warn("Set hook state of {} to false", name);
                 } else {
@@ -126,7 +127,7 @@ public class HookManager implements Manager {
 					fluffyCombat.getComponentLogger().info("Couldn't find hook plugin for name {}", name);
                 }
             } else {
-                if (getFluffyCombat().getConfig().getBoolean("hooks."+name+".enabled", false)){
+                if (getFluffyCombat().getConfig().getBoolean(configKey, false)){
                     state=HookState.HOOKED;
 					fluffyCombat.getComponentLogger().info("Set hook state of {} to true", name);
                 }else{

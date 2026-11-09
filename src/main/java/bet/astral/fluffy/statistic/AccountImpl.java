@@ -51,16 +51,10 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void add(Statistic statistic, @Range(from = 0, to = Integer.MAX_VALUE) int amount) {
-		if (amount > 1){
-			if (statistic.canOnlyIncrement()){
-				increment(statistic);
-				return;
-			}
-		}
 		statistics.putIfAbsent(statistic, 0);
 		int a = statistics.get(statistic);
-		a+=amount;
-		if (a<0){
+		a += amount;
+		if (a < 0){
 			a = 0;
 		}
 		statistics.put(statistic, a);
@@ -68,26 +62,19 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void decrement(@NotNull Statistic statistic) {
-		if (statistic.canOnlyIncrement()){
-			return;
+		int a = getStatistic(statistic) - 1;
+		if (a < 0) {
+			a = 0;
 		}
-		if (!has(statistic)){
-			setDefault(statistic, 0);
-			return;
-		}
-		statistics.put(statistic, statistics.get(statistic)-1);
+		statistics.put(statistic, a);
 	}
 
 	@Override
 	public void remove(@NotNull Statistic statistic, @Range(from = 0, to = Integer.MAX_VALUE) int amount) {
-		if (statistic.canOnlyIncrement()){
-			return;
-		}
-
 		statistics.putIfAbsent(statistic, 0);
 		int a = statistics.get(statistic);
-		a-=amount;
-		if (a<0){
+		a -= amount;
+		if (a < 0){
 			a = 0;
 		}
 		statistics.put(statistic, a);
@@ -95,10 +82,7 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void reset(@NotNull Statistic statistic) {
-		if (statistic.canOnlyIncrement()){
-			return;
-		}
-		statistics.remove(statistic);
+		statistics.put(statistic, 0);
 	}
 
 	@Override
@@ -122,12 +106,7 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void set(@NotNull Statistic statistic, @Range(from = 0, to = Integer.MAX_VALUE) int amount) {
-		if (statistic.canOnlyIncrement()) {
-			if (amount - getStatistic(statistic) != 1) {
-				return;
-			}
-		}
-		statistics.put(statistic, amount);
+		statistics.put(statistic, Math.max(0, amount));
 	}
 
 	@Override

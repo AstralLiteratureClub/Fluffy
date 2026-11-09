@@ -34,7 +34,7 @@ public class CrystalDetection implements Listener {
 		if (!(event.getEntity() instanceof EnderCrystal enderCrystal)){
 			return;
 		}
-		if (event.getEntity() instanceof Player player){
+		if (event.getDamager() instanceof Player player){
 			ItemStack itemStack = player.getInventory().getItemInMainHand();
 			CrystalTag crystalTag = new CrystalTag(enderCrystal, player, itemStack);
 			detectionMap.put(enderCrystal, crystalTag);

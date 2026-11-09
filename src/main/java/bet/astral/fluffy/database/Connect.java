@@ -18,7 +18,17 @@ public abstract class Connect {
     }
     public abstract Connection connect();
     public void onEnable(){ }
-    public void onDisable(){ }
+    public void onDisable(){
+        if (connection != null) {
+            try {
+                if (!connection.isClosed()) {
+                    connection.close();
+                }
+            } catch (SQLException e) {
+                getFluffy().getComponentLogger().error("Failed to close database connection", e);
+            }
+        }
+    }
 
     public boolean isClosed() throws SQLException {
         return getConnection().isClosed();

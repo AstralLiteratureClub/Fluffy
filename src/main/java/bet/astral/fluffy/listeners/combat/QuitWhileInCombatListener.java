@@ -214,7 +214,7 @@ public class QuitWhileInCombatListener implements Listener {
 				user.setting("logged", null);
 				World world = player.getWorld();
 				CombatConfig config = fluffy.getCombatConfig();
-				boolean keepInventory = config.getIsCombatLogKillKeepExp().toBooleanOrElseGet(()-> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
+				boolean keepInventory = config.getIsCombatLogKillKeepItem().toBooleanOrElseGet(()-> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
 				boolean keepExp = config.getIsCombatLogKillKeepExp().toBooleanOrElseGet(()-> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
 
 				event.setKeepLevel(keepExp);

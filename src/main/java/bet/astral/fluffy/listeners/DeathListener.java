@@ -151,7 +151,7 @@ public class DeathListener implements Listener {
                     fluffy.printDebug("Incrementing kills");
                     attackerAcc.increment(Statistics.KILLS_GLOBAL);
                     fluffy.printDebug("Getting offline player");
-                    OfflinePlayer attackerPlayer = Bukkit.getOfflinePlayer(tag.getAttacker().getUniqueId());
+                    OfflinePlayer attackerPlayer = Bukkit.getOfflinePlayer(isVictim ? tag.getAttacker().getUniqueId() : tag.getVictim().getUniqueId());
                     fluffy.printDebug("Incrementing kill streaks");
                     incrementStreak(attackerPlayer, attackerAcc, Statistics.STREAK_KILLS, Statistics.STREAK_KILLS_HIGHEST);
                     fluffy.printDebug("Resetting stats");

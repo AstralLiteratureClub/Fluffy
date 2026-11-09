@@ -127,7 +127,7 @@ public class BeginCombatListener implements Listener {
 		// Set damage dealt
 		tag.setDamageDealt(attacker, tag.getDamageDealt(attacker) + damageDealt);
 
-		if (victim.getUniqueId() == (tag.getVictim().getUniqueId())) {
+		if (victim.getUniqueId().equals(tag.getVictim().getUniqueId())) {
 			tag.setVictimCombatCause(combatCause);
 		} else {
 			tag.setAttackerCombatCause(combatCause);

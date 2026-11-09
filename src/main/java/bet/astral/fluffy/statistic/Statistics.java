@@ -27,7 +27,7 @@ public final class Statistics {
 	public static final Statistic STREAK_DEATHS = Statistic.of("streak_deaths", StatisticType.DEATH_STREAKS, true, true);
 	public static final Statistic STREAK_DEATHS_HIGHEST = Statistic.of("streak_deaths_highest", StatisticType.DEATH_STREAKS, false, true);
 	public static final Statistic STREAK_KILLS_TOTEM = Statistic.of("streak_kills_totem", StatisticType.KILL_STREAKS, true, true);
-	public static final Statistic STREAK_DEATHS_TOTEM = Statistic.of("streak_deaths_totem", StatisticType.DEATHS, true, true);
+	public static final Statistic STREAK_DEATHS_TOTEM = Statistic.of("streak_deaths_totem", StatisticType.DEATH_STREAKS, true, true);
 	public static final Statistic STREAK_KILLS_TOTEM_HIGHEST = Statistic.of("streak_kills_totem_highest", StatisticType.KILL_STREAKS, false, true);
 	public static final Statistic STREAK_DEATHS_TOTEM_HIGHEST = Statistic.of("streak_deaths_totem_highest", StatisticType.DEATH_STREAKS, false, true);
 

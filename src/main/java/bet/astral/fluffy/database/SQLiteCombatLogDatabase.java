@@ -20,8 +20,8 @@ public class SQLiteCombatLogDatabase extends Connect implements ICombatLogDataba
     @Override
     public Connection connect() {
         File file = new File(getFluffy().getDataFolder(), "combatlog.db");
-        if (file.getParentFile().exists()) {
-            file.getParentFile().mkdir();
+        if (!file.getParentFile().exists()) {
+            file.getParentFile().mkdirs();
         }
 
         try {

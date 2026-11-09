@@ -10,9 +10,6 @@ public class PlaceholderAccount extends AccountImpl{
     }
     public void apply(Account account){
         for (Statistic statistic : getAllStatistics().keySet()){
-            if (account instanceof AccountImpl impl){
-                impl.addStatisticPlaceholder(statistic, getStatistic(statistic));
-            }
             account.add(statistic, getStatistic(statistic));
         }
     }

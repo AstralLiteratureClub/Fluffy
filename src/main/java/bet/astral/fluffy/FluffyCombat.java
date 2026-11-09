@@ -356,6 +356,13 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
         disableManagers();
 
+        if (statisticsDatabase != null) {
+            statisticsDatabase.onDisable();
+        }
+        if (combatLogDatabase != null) {
+            combatLogDatabase.onDisable();
+        }
+
         if (consoleStreamer != null) {
             consoleStreamer.unregister();
         }

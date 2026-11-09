@@ -48,7 +48,9 @@ public class StatisticManager implements Listener, Manager {
 	@EventHandler()
 	public void onQuit(PlayerQuitEvent event) {
 		Account user = users.get(event.getPlayer().getUniqueId());
-		user.save().thenRun(() -> users.remove(user.getId())).thenRun(()-> fluffy.getComponentLogger().info("Saved user {}", event.getPlayer().getName()));
+		if (user != null) {
+			user.save().thenRun(() -> users.remove(user.getId())).thenRun(()-> fluffy.getComponentLogger().info("Saved user {}", event.getPlayer().getName()));
+		}
 	}
 
 	@Nullable
