@@ -10,11 +10,12 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BlockUserManager implements Manager {
 	private final FluffyCombat fluffyCombat;
-	private final Map<Location, BlockCombatUser> users = new LinkedHashMap<>();
-	private final Map<Integer, BlockCombatUser> usersByHash = new HashMap<>();
+	private final Map<Location, BlockCombatUser> users = new ConcurrentHashMap<>();
+	private final Map<Integer, BlockCombatUser> usersByHash = new ConcurrentHashMap<>();
 	private final Constructor<BlockCombatUser> constructorCombatUser;
 
 	{
@@ -82,6 +83,9 @@ public class BlockUserManager implements Manager {
 	 */
 	@Nullable
 	public BlockCombatUser getUser(Location location) {
+		if (location == null) {
+			return null;
+		}
 		location = location.toBlockLocation();
 		return users.get(location);
 	}
@@ -96,6 +100,9 @@ public class BlockUserManager implements Manager {
 	 * @param block block
 	 */
 	public void create(Block block) {
+		if (block == null) {
+			return;
+		}
 		Location location = block.getLocation().toBlockLocation();
 		try {
 			BlockCombatUser blockCombatUser = constructorCombatUser.newInstance(fluffyCombat, block);
@@ -111,6 +118,9 @@ public class BlockUserManager implements Manager {
  	 * @param block block
 	 */
 	public void delete(Block block){
+		if (block == null) {
+			return;
+		}
 		delete(block.getLocation());
 	}
 
@@ -119,8 +129,14 @@ public class BlockUserManager implements Manager {
 	 * @param location location
 	 */
 	public void delete(Location location){
+		if (location == null) {
+			return;
+		}
 		location = location.toBlockLocation();
-		users.remove(location);
+		BlockCombatUser user = users.remove(location);
+		if (user != null) {
+			usersByHash.remove(user.hashCode());
+		}
 	}
 
 	@Override

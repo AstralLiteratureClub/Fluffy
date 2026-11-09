@@ -23,12 +23,15 @@ public class ArmorChangeListener implements Listener {
 
 	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onArmorHotSwapEvent(PlayerInteractEvent event) {
+		if (fluffy.getCombatManager() == null || fluffy.getCombatConfig() == null) {
+			return;
+		}
 		CombatTag tag = fluffy.getCombatManager().getLatest(event.getPlayer());
 		if (tag == null) {
 			return;
 		}
 		ItemStack item = event.getPlayer().getInventory().getItemInMainHand();
-		if (item.hasData(DataComponentTypes.EQUIPPABLE)) {
+		if (item != null && item.hasData(DataComponentTypes.EQUIPPABLE)) {
 			if (!fluffy.getCombatConfig().isArmorHotSwapAllowed()) {
 				event.setCancelled(true);
 			}
@@ -38,6 +41,9 @@ public class ArmorChangeListener implements Listener {
 
 	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onArmorEquipEvent(ArmorEquipEvent event) {
+		if (fluffy.getCombatManager() == null || fluffy.getCombatConfig() == null) {
+			return;
+		}
 		CombatTag tag = fluffy.getCombatManager().getLatest(event.getPlayer());
 		if (tag == null) {
 			return;

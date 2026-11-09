@@ -25,26 +25,19 @@ public class CombatEndListener implements Listener {
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	private void onCombatEnd(CombatTagEndEvent event){
 		CombatTag tag = event.getCombatTag();
+		if (tag == null) {
+			return;
+		}
 		CombatUser victim = tag.getVictim();
 		CombatUser attacker = tag.getAttacker();
-		if (attacker instanceof BlockCombatUser blockAttacker){
-			if (victim.getPlayer() instanceof Player player) {
-				/*
-				try {
-					fluffy.getShine().removeGlowing(ShineReceiver.of(blockAttacker.getBlock()), player);
-				} catch (ReflectiveOperationException e) {
-					throw new RuntimeException(e);
-				}
-
-				 */
-			}
+		if (victim == null || attacker == null) {
+			return;
+		}
+		if (attacker instanceof BlockCombatUser){
 			return;
 		}
 		CombatConfig config = fluffy.getCombatConfig();
-		// Wasting resources on the glowing removal if it's not even used
-		// Might be changed in runtime by the operators,
-		// but the configuration should be tested in a private server and not in their public server.
-		if (config.isCombatGlow()) {
+		if (config != null && config.isCombatGlow()) {
 			OfflinePlayer attackerOP = attacker.getPlayer();
 			OfflinePlayer victimOP = victim.getPlayer();
 			if (victimOP instanceof Player victimP && attackerOP instanceof Player attackerP) {

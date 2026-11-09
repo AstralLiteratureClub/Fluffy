@@ -96,8 +96,14 @@ public class GSitHook implements Hook, Listener {
         if (player == null) {
             return;
         }
+        if (GSitAPI.getInstance() == null || GSitAPI.getInstance().getToggleService() == null) {
+            return;
+        }
         if (player.isOnline() && hasCombat(player)) {
             Player oPlayer = player.getPlayer();
+            if (oPlayer == null) {
+                return;
+            }
 
             GSitAPI.getInstance().getToggleService().setEntityCanUseSit(player.getUniqueId(), false);
             GSitAPI.getInstance().getToggleService().setPlayerCanUsePlayerSit(player.getUniqueId(), false);
@@ -106,14 +112,14 @@ public class GSitHook implements Hook, Listener {
             if (GSitAPI.getPoseByPlayer(oPlayer) != null) {
                 GSitAPI.removePose(GSitAPI.getPoseByPlayer(oPlayer), StopReason.PLUGIN);
             }
-            if (GSitAPI.isEntitySitting((Player) player)) {
-                GSitAPI.stopPlayerSit((Player) player, StopReason.PLUGIN);
+            if (GSitAPI.isEntitySitting(oPlayer)) {
+                GSitAPI.stopPlayerSit(oPlayer, StopReason.PLUGIN);
             }
-            if (GSitAPI.isPlayerCrawling((Player) player)) {
-                GSitAPI.stopCrawl(GSitAPI.getCrawlByPlayer((Player) player), StopReason.PLUGIN);
+            if (GSitAPI.isPlayerCrawling(oPlayer)) {
+                GSitAPI.stopCrawl(GSitAPI.getCrawlByPlayer(oPlayer), StopReason.PLUGIN);
             }
-            if (GSitAPI.getSeatByEntity((Player) player) != null){
-                GSitAPI.removeSeat(GSitAPI.getSeatByEntity((Player) player), StopReason.PLUGIN);
+            if (GSitAPI.getSeatByEntity(oPlayer) != null){
+                GSitAPI.removeSeat(GSitAPI.getSeatByEntity(oPlayer), StopReason.PLUGIN);
             }
         }
         if (!hasCombat(player)) {

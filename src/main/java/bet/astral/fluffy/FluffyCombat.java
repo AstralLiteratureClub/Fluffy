@@ -219,6 +219,15 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     private ICombatLogDatabase combatLogDatabase;
     private EffectManager deathEffectManager = new EffectManager(this, "death-effects.json", Translations.DEATH_EFFECT_CHOSEN, Translations.DEATH_EFFECT_MENU_TITLE, Translations.DEATH_EFFECT_MENU_CLOSE, Translations.DEATH_EFFECT_MENU_RETURN);
     private EffectManager hitEffectManager = new EffectManager(this, "hit-effects.json", Translations.HIT_EFFECT_CHOSEN, Translations.HIT_EFFECT_MENU_TITLE, Translations.HIT_EFFECT_MENU_CLOSE, Translations.HIT_EFFECT_MENU_RETURN);
+    private EffectManager arrowTrailManager = new EffectManager(this, "arrow-trails.json", Translations.ARROW_TRAIL_CHOSEN, Translations.ARROW_TRAIL_MENU_TITLE, Translations.ARROW_TRAIL_MENU_CLOSE, Translations.ARROW_TRAIL_MENU_RETURN);
+
+    public List<EffectManager> getEffectManagers() {
+        List<EffectManager> managers = new ArrayList<>(3);
+        if (hitEffectManager != null) managers.add(hitEffectManager);
+        if (deathEffectManager != null) managers.add(deathEffectManager);
+        if (arrowTrailManager != null) managers.add(arrowTrailManager);
+        return managers;
+    }
     private Log4jConsoleStreamer consoleStreamer;
 
     public FluffyCombat(@NotNull BootstrapHandler handler, FluffyMessenger messenger) {
@@ -336,7 +345,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void blockBreak(BlockBreakEvent event) {
-        FluffyCombat.clearBlockData(event.getBlock().getChunk(), event.getPlayer().getLocation());
+        FluffyCombat.clearBlockData(event.getBlock().getChunk(), event.getBlock().getLocation());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -372,15 +381,13 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         Class<?> clazz = this.getClass();
 
         for (Field field : clazz.getDeclaredFields()) {
-            field.setAccessible(true);
+            if (!Manager.class.isAssignableFrom(field.getType())) {
+                continue;
+            }
             try {
-                if (!field.getType().isAssignableFrom(Manager.class)) {
-                    continue;
-                }
-
-                Manager obj = (Manager) field.get(this);
-                disableIfNotNull(obj);
-            } catch (IllegalAccessException e) {
+                field.setAccessible(true);
+                disableIfNotNull(field.get(this));
+            } catch (IllegalAccessException | RuntimeException e) {
                 getComponentLogger().error("Found an exception while trying to disable a manager.", e);
             }
         }
@@ -393,13 +400,13 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
         Class<?> clazz = obj.getClass();
         try {
-            Method method = clazz.getDeclaredMethod("onDisable");
+            Method method = clazz.getMethod("onDisable");
             method.setAccessible(true);
-            method.invoke(clazz);
+            method.invoke(obj);
         } catch (NoSuchMethodException e) {
-            getComponentLogger().error("Couldn't find onDisable() on class {}", clazz.getName(), e);
+            // Manager has no onDisable, nothing to do
         } catch (InvocationTargetException e) {
-            getComponentLogger().error("Couldn't invoke onDisable() on class {}", clazz.getName(), e);
+            getComponentLogger().error("Couldn't invoke onDisable() on class {}", clazz.getName(), e.getCause() != null ? e.getCause() : e);
         } catch (IllegalAccessException e) {
             getComponentLogger().error("Couldn't access onDisable() on class {}", clazz.getName(), e);
         }
@@ -502,21 +509,17 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         } else {
             combatConfig.reload(getConfig());
         }
-        // Clear registry to allow new registry of effects
-        if (hitEffectManager != null) {
-            hitEffectManager.clearRegistry();
-            // Parse hit effects
-            File hitEffectsFile = new File(getDataFolder(), hitEffectManager.getFileName());
-            if (hitEffectsFile.exists()) {
-                new EffectParser(this, hitEffectManager).parse(hitEffectsFile);
+        // Clear registry to allow new registry of effects, then parse each cosmetics file
+        for (EffectManager effectManager : getEffectManagers()) {
+            effectManager.clearRegistry();
+            File effectsFile = new File(getDataFolder(), effectManager.getFileName());
+            if (!effectsFile.exists()) {
+                continue;
             }
-        }
-        if (deathEffectManager != null) {
-            deathEffectManager.clearRegistry();
-            // Parse death effects
-            File deathEffectsFile = new File(getDataFolder(), deathEffectManager.getFileName());
-            if (deathEffectsFile.exists()) {
-                new EffectParser(this, deathEffectManager).parse(deathEffectsFile);
+            try {
+                new EffectParser(this, effectManager).parse(effectsFile);
+            } catch (RuntimeException e) {
+                getComponentLogger().error("Couldn't parse cosmetics file {}. No cosmetics were loaded from it.", effectManager.getFileName(), e);
             }
         }
 
@@ -530,12 +533,13 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         messenger.loadTranslations(Translations.class);
         messenger.loadTranslations(DeathTranslations.class);
 
-        // Load translations from hit effects
-        if (hitEffectManager != null) {
-            registerEffectTranslations(hitEffectManager);
-        }
-        if (deathEffectManager != null) {
-            registerEffectTranslations(deathEffectManager);
+        // Load translations from cosmetics
+        for (EffectManager effectManager : getEffectManagers()) {
+            try {
+                registerEffectTranslations(effectManager);
+            } catch (RuntimeException e) {
+                getComponentLogger().error("Couldn't load translations from {}.", effectManager.getFileName(), e);
+            }
         }
     }
 
@@ -568,6 +572,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
                 "statistics|json",
                 "hit-effects|json",
                 "death-effects|json",
+                "arrow-trails|json",
         };
         for (String name : files) {
             name = name.replace("dm/", "discord-messages/");

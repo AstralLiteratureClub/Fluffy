@@ -128,6 +128,9 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 				switch (args[0].toLowerCase()){
 					case "opponent"->{
 						boolean requirePlayerOpponent = Arrays.stream(flags).anyMatch(flag->flag.equalsIgnoreCase("require_player"));
+						if (combatManager == null) {
+							return requireValueElseEmpty ? "" : null;
+						}
 						CombatTag tag = combatManager.getLatest(player);
 						if (tag == null){
 							return requireValueElseEmpty ? "" : null;
@@ -136,8 +139,9 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 						if (isBlock && requirePlayerOpponent) {
 							return requireValueElseEmpty ? "" : null;
 						}
-						CombatUser opponent = tag.getAttacker().getUniqueId()==player.getUniqueId()?tag.getAttacker() : tag.getVictim();
-						CombatUser self = tag.getAttacker().getUniqueId()==player.getUniqueId()?tag.getAttacker() : tag.getVictim();
+						boolean attackerIsSelf = tag.getAttacker() != null && player.getUniqueId().equals(tag.getAttacker().getUniqueId());
+						CombatUser opponent = attackerIsSelf ? tag.getVictim() : tag.getAttacker();
+						CombatUser self = attackerIsSelf ? tag.getAttacker() : tag.getVictim();
 						if (args.length>1){
 							switch (args[1]) {
 								case "placeholder"->{
@@ -159,7 +163,7 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 									for (String flag : flags){
 										builder.append(";").append(flag);
 									}
-									if (args[2].equalsIgnoreCase("fluffy")){
+									if (args.length > 2 && args[2].equalsIgnoreCase("fluffy")){
 										builder.append(";internal_opponent");
 									}
 									String value = PlaceholderAPI.setPlaceholders(player, builder.toString());
@@ -169,16 +173,23 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 									return null;
 								}
 								case "time_left"->{
-									int ticks = tag.getTicksLeft(self);
+									int ticks = self != null ? tag.getTicksLeft(self) : 0;
 									return ticks+"";
 								}
 								case "health"->{
-									OfflinePlayer oPlayer = opponent instanceof  BlockCombatUser ? null : opponent.getPlayer();
-									return decimalFormat.format(oPlayer != null ? (oPlayer instanceof Player oP ? oP.getHealth() : 00.00) : 1);
+									OfflinePlayer oPlayer = opponent instanceof BlockCombatUser ? null : (opponent != null ? opponent.getPlayer() : null);
+									return decimalFormat.format(oPlayer != null ? (oPlayer instanceof Player oP ? oP.getHealth() : 0.0) : 0.0);
 								}
 								case "max_health" ->{
-									OfflinePlayer oPlayer = opponent instanceof  BlockCombatUser ? null : opponent.getPlayer();
-									return decimalFormat.format(oPlayer != null ? (oPlayer instanceof Player oP ? oP.getAttribute(Attribute.MAX_HEALTH) : 00.00) : 1);
+									OfflinePlayer oPlayer = opponent instanceof BlockCombatUser ? null : (opponent != null ? opponent.getPlayer() : null);
+									double maxHealth = 20.0;
+									if (oPlayer instanceof Player oP) {
+										var attr = oP.getAttribute(Attribute.MAX_HEALTH);
+										if (attr != null) {
+											maxHealth = attr.getValue();
+										}
+									}
+									return decimalFormat.format(maxHealth);
 								}
 							}
 						}
@@ -197,21 +208,24 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 					}
 					case "kdr"->{
 						String type = args.length>1 ? args[1].toLowerCase() : "total";
-						int kills = (handleStat(player, "kills", type));
-						int deaths = (handleStat(player, "deaths", type));
-						if (kills==0.0&&deaths==0.0){
-							return obfuscate(player, "∞", params);
+						double kills = handleStat(player, "kills", type);
+						double deaths = handleStat(player, "deaths", type);
+						if (deaths == 0) {
+							return obfuscate(player, kills == 0 ? "0.00" : decimalFormat.format(kills), params);
 						}
-						return obfuscate(player, ""+kills/deaths, params);
+						return obfuscate(player, decimalFormat.format(kills / deaths), params);
 					}
 				}
-				return onPlaceholderRequest((Player) player, params);
+				Player onlinePlayer = player.getPlayer();
+				return onPlaceholderRequest(onlinePlayer, params);
 			}
 		}
 		return null;
 	}
 	private int handleStat(OfflinePlayer player, String stat, String type) {
-		UserManager userManager = fluffy.getUserManager();
+		if (fluffy.getStatisticManager() == null || player == null) {
+			return 0;
+		}
 		Account account = fluffy.getStatisticManager().get(player.getUniqueId());
 
 		if (account == null){

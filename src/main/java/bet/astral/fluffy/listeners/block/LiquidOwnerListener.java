@@ -23,8 +23,7 @@ public class LiquidOwnerListener implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	private void onLiquidMove(BlockFromToEvent event) {
-		//if (event.getBlock().getType() == Material.WATER || event.getBlock().getType() == Material.LAVA){
-		if (event.getBlock().getType()==Material.LAVA){
+		if (event.getBlock() != null && event.getToBlock() != null && event.getBlock().getType() == Material.LAVA){
 			UUID owner = DetectionHelper.getBlockOwner(event.getBlock());
 			if (owner != null)
 				DetectionHelper.setBlockOwner(Bukkit.getOfflinePlayer(owner), event.getToBlock(), event.getBlock().getType());
@@ -34,7 +33,10 @@ public class LiquidOwnerListener implements Listener {
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	private void onLiquidPlace(PlayerBucketEmptyEvent event) {
-		Block block = event.getBlock().getLocation().getBlock();
+		if (event.getBlock() == null || event.getPlayer() == null) {
+			return;
+		}
+		Block block = event.getBlock();
 		if (event.getBucket() == Material.LAVA_BUCKET) {
 			DetectionHelper.setBlockOwner(event.getPlayer(), block, Material.LAVA);
 		}

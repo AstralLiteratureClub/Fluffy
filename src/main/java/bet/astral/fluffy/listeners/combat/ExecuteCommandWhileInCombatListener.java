@@ -17,31 +17,32 @@ public class ExecuteCommandWhileInCombatListener implements Listener {
 	}
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	private void onCommandPrepare(PlayerCommandPreprocessEvent event){
-		if (!fluffy.getCombatConfig().isCommandsDisabled()){
+		if (fluffy.getCombatConfig() == null || !fluffy.getCombatConfig().isCommandsDisabled()){
 			return;
 		}
 
 		CombatManager cM = fluffy.getCombatManager();
 		Player player = event.getPlayer();
-		if (cM.hasTags(player)) {
+		if (cM != null && cM.hasTags(player)) {
 			if (player.hasPermission("fluffy.bypass.commands")){
 				return;
 			}
-			final String finalCommand = event.getMessage();
-			if (fluffy.getCombatConfig().getCommandsToDisable().stream().
-					anyMatch(
-							cmd -> {
-								if (cmd.startsWith("/")) {
-									return cmd.toLowerCase().startsWith(finalCommand);
-								} else {
-									String slashCMD = "/" + cmd;
-									return slashCMD.toLowerCase().startsWith(finalCommand);
-								}
-							}
-					)
-			) {
+			final String rawMessage = event.getMessage();
+			if (rawMessage == null) {
+				return;
+			}
+			final String message = rawMessage.toLowerCase().trim();
+			if (fluffy.getCombatConfig().getCommandsToDisable() != null &&
+					fluffy.getCombatConfig().getCommandsToDisable().stream().anyMatch(cmd -> {
+						if (cmd == null || cmd.isBlank()) return false;
+						String check = cmd.toLowerCase().trim();
+						if (!check.startsWith("/")) {
+							check = "/" + check;
+						}
+						return message.equals(check) || message.startsWith(check + " ");
+					})) {
 				event.setCancelled(true);
-				fluffy.getMessenger().message(player, Translations.COMBAT_CANNOT_USE_COMMANDS, Placeholder.of("command", event.getMessage()));
+				fluffy.getMessenger().message(player, Translations.COMBAT_CANNOT_USE_COMMANDS, Placeholder.of("command", rawMessage));
 			}
 		}
 	}

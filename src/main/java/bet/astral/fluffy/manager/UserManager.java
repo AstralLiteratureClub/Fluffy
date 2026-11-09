@@ -9,10 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class UserManager implements Manager {
 	private final FluffyCombat fluffyCombat;
-	private final Map<UUID, CombatUser> users = new LinkedHashMap<>();
+	private final Map<UUID, CombatUser> users = new ConcurrentHashMap<>();
 
 	/**
 	 * Creates new instance of user manager.
@@ -25,8 +26,7 @@ public class UserManager implements Manager {
 				(x) -> {
 					List<UUID> removeList = new LinkedList<>();
 					for (CombatUser user : users.values()) {
-						// Might be null in testing. Database isn't working atm so this fixes it
-						if (user == null){
+						if (user == null || user.getPlayer() == null) {
 							continue;
 						}
 						if (!user.getPlayer().isOnline()) {
@@ -38,7 +38,6 @@ public class UserManager implements Manager {
 					}
 				}, 20, 300);
 	}
-
 
 	/**
 	 * Returns the main instance of the plugin
@@ -65,7 +64,10 @@ public class UserManager implements Manager {
 	 * @return combat user, null if not found
 	 */
 	@Nullable
-	public CombatUser getUser(UUID uuid){
+	public CombatUser getUser(UUID uuid) {
+		if (uuid == null) {
+			return null;
+		}
 		return users.get(uuid);
 	}
 
@@ -75,7 +77,10 @@ public class UserManager implements Manager {
 	 * @return combat user, null if not found
 	 */
 	@Nullable
-	public CombatUser getUser(Player player){
+	public CombatUser getUser(Player player) {
+		if (player == null) {
+			return null;
+		}
 		return users.get(player.getUniqueId());
 	}
 
@@ -84,19 +89,10 @@ public class UserManager implements Manager {
 	 * @param player player
 	 */
 	public void load(OfflinePlayer player) {
-		if (users.get(player.getUniqueId()) == null){
-			fluffyCombat.getServer().getAsyncScheduler().runNow(fluffyCombat, (x)->{
-				Object database = null;
-				// Might be null in testing. Database isn't working atm so this fixes it
-				if (database == null){
-					users.put(player.getUniqueId(), new CombatUser(fluffyCombat, player.getUniqueId()));
-					return;
-				}
-				// Load using the given user
-				CombatUser user = new CombatUser(fluffyCombat, player.getUniqueId());
-				users.put(player.getUniqueId(), user);
-			});
+		if (player == null) {
+			return;
 		}
+		users.computeIfAbsent(player.getUniqueId(), id -> new CombatUser(fluffyCombat, id));
 	}
 
 	/**
@@ -113,27 +109,23 @@ public class UserManager implements Manager {
 	}
 
 	public CombatUser createAndLoadASync(OfflinePlayer player) {
-		if (fluffyCombat.getNpcManager()
-				.isNPC(player)){
-			UUID uniqueId = fluffyCombat.getNpcManager().getUniqueId(player);
-			return fluffyCombat.getUserManager().getUser(uniqueId);
+		if (player == null) {
+			return null;
 		}
-		CombatUser user = new CombatUser(fluffyCombat, player.getUniqueId());
-		fluffyCombat.getServer().getAsyncScheduler().runNow(fluffyCombat, (x)->{
-			Object database = null;
-			// Might be null in testing. Database isn't working atm so this fixes it
-			if (database == null){
-				users.put(player.getUniqueId(), user);
-				return;
-			}
-			// Load using the given user
-			users.put(player.getUniqueId(), user);
-		});
-
-		return user;
+		if (fluffyCombat.getNpcManager().isNPC(player)) {
+			UUID uniqueId = fluffyCombat.getNpcManager().getUniqueId(player);
+			return uniqueId != null ? fluffyCombat.getUserManager().getUser(uniqueId) : null;
+		}
+		return users.computeIfAbsent(player.getUniqueId(), id -> new CombatUser(fluffyCombat, id));
 	}
 
 	public void reassignCombatUser(Player whoToClone, UUID uniqueId) {
-		users.put(uniqueId, users.get(whoToClone.getUniqueId()));
+		if (whoToClone == null || uniqueId == null) {
+			return;
+		}
+		CombatUser user = users.get(whoToClone.getUniqueId());
+		if (user != null) {
+			users.put(uniqueId, user);
+		}
 	}
 }

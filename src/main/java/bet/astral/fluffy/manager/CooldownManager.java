@@ -13,7 +13,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
-import org.bukkit.configuration.MemorySection;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -36,37 +36,51 @@ public class CooldownManager implements Listener, Manager {
 	}
 
 	public void register(@NotNull Material material, double seconds, @Nullable NamespacedKey sound, boolean message, boolean resetCombatTime) {
-		if (material==Material.ENDER_PEARL){
+		if (material == Material.ENDER_PEARL) {
 			cooldowns.put(material, new EnderPearlCooldown(fluffy, seconds, sound, message, resetCombatTime));
 		} else {
 			cooldowns.put(material, new Cooldown(fluffy, material, seconds, sound, message, resetCombatTime));
 		}
 	}
 
-	public void loadCooldowns(){
+	public void loadCooldowns() {
 		cooldowns.clear();
-		if (!fluffy.getCombatConfig().isCustomCooldowns()){
+		if (!fluffy.getCombatConfig().isCustomCooldowns()) {
 			return;
 		}
 		FileConfiguration configuration = fluffy.getConfig();
 		List<Map<?, ?>> cooldownListMap = configuration.getMapList("cooldowns.cooldowns");
 		Registry<@NotNull Material> materials = Registry.MATERIAL;
-		for (Map<?, ?> cooldownMap : cooldownListMap){
-			Material material = materials.get(Objects.requireNonNull(NamespacedKey.fromString((String) cooldownMap.get("material"))));
-			if (material==null){
+		for (Map<?, ?> cooldownMap : cooldownListMap) {
+			if (cooldownMap == null) {
+				continue;
+			}
+			Object matObj = cooldownMap.get("material");
+			if (!(matObj instanceof String matStr)) {
+				continue;
+			}
+			NamespacedKey key = NamespacedKey.fromString(matStr);
+			if (key == null) {
+				continue;
+			}
+			Material material = materials.get(key);
+			if (material == null) {
 				continue;
 			}
 			Object objTime = cooldownMap.get("cooldown");
-			double seconds;
-			if (objTime instanceof Integer){
-				seconds = (double) ((int) objTime);
-			} else {
-				 seconds = (double) cooldownMap.get("cooldown");
+			double seconds = 0;
+			if (objTime instanceof Number num) {
+				seconds = num.doubleValue();
 			}
-			Object soundObj = configuration.get("sounds");
+
 			NamespacedKey soundKeyUse = null;
-			if (soundObj != null){
-				MemorySection section = (MemorySection) cooldownMap.get("sounds");
+			Object soundObj = cooldownMap.get("sounds");
+			if (soundObj instanceof Map<?, ?> soundMap) {
+				Object useObj = soundMap.get("use");
+				if (useObj instanceof String useStr) {
+					soundKeyUse = NamespacedKey.fromString(useStr);
+				}
+			} else if (soundObj instanceof ConfigurationSection section) {
 				String soundKeyUseString = section.getString("use");
 				if (soundKeyUseString != null) {
 					soundKeyUse = NamespacedKey.fromString(soundKeyUseString);
@@ -74,28 +88,30 @@ public class CooldownManager implements Listener, Manager {
 			}
 
 			Object objResetCombatTime = cooldownMap.get("reset-combat-time");
-			boolean resetCombatTime = objResetCombatTime != null && (boolean) objResetCombatTime;
+			boolean resetCombatTime = objResetCombatTime instanceof Boolean b && b;
 
-			boolean message = (cooldownMap.get("message") != null ? (Boolean) cooldownMap.get("message") : false);
+			Object objMessage = cooldownMap.get("message");
+			boolean message = objMessage instanceof Boolean b && b;
+
 			register(material, seconds, soundKeyUse, message, resetCombatTime);
 		}
 	}
 
 	@EventHandler
-	public void onCombatEnd(PlayerCombatFullEndEvent event){
-		if (!fluffy.getCombatConfig().isResetCooldownsOnDeath()){
+	public void onCombatEnd(PlayerCombatFullEndEvent event) {
+		if (!fluffy.getCombatConfig().isResetCooldownsOnDeath()) {
 			return;
 		}
-		if (event.isAsynchronous()){
+		if (event.isAsynchronous()) {
 			Bukkit.getScheduler().runTask(fluffy, () -> cooldowns.forEach(((material, cooldown) -> {
-				if (event.player() instanceof Player){
+				if (event.player() instanceof Player) {
 					cooldown.remove((Player) event.player());
 				}
 			})));
 			return;
 		}
 		cooldowns.forEach(((material, cooldown) -> {
-			if (event.player() instanceof Player){
+			if (event.player() instanceof Player) {
 				cooldown.remove((Player) event.player());
 			}
 		}));
@@ -103,15 +119,15 @@ public class CooldownManager implements Listener, Manager {
 
 	@EventHandler
 	public void onEat(PlayerItemConsumeEvent event) {
-		if (!fluffy.getCombatConfig().isCustomCooldowns()){
+		if (!fluffy.getCombatConfig().isCustomCooldowns()) {
 			return;
 		}
 		Material material = event.getItem().getType();
-		if (cooldowns.get(material) != null){
+		if (cooldowns.get(material) != null) {
 			CombatManager combatManager = fluffy.getCombatManager();
 			Player player = event.getPlayer();
 			if (combatManager.hasTags(player)) {
-				if (player.hasPermission("fluffy.bypass.combat-cooldown."+material.name().toLowerCase())){
+				if (player.hasPermission("fluffy.bypass.combat-cooldown." + material.name().toLowerCase())) {
 					return;
 				}
 				Cooldown cooldown = cooldowns.get(material);
@@ -131,20 +147,19 @@ public class CooldownManager implements Listener, Manager {
 	 * @param cooldown cooldown
 	 */
 	private void handleCooldown(Player player, @NotNull Cooldown cooldown) {
-		if (cooldown.seconds()>0){
+		if (cooldown.seconds() > 0) {
 			cooldown.handleCooldown(player);
 		}
-		if (cooldown.sound() != null){
-			assert cooldown.sound() != null;
+		if (cooldown.sound() != null) {
 			Sound sound = Sound.sound(
-					Objects.requireNonNull(cooldown.sound()).key(),
+					cooldown.sound().key(),
 					Sound.Source.PLAYER,
 					1,
 					1
 			);
 			player.playSound(sound);
 		}
-		if (cooldown.resetCombatTime()){
+		if (cooldown.resetCombatTime()) {
 			fluffy.getCombatManager().resetTagTicks(player);
 		}
 	}
@@ -155,9 +170,9 @@ public class CooldownManager implements Listener, Manager {
 	 * @param cooldown cooldown
 	 */
 	private void message(Player player, @NotNull Cooldown cooldown) {
-		if (cooldown.message()){
-			TranslationKey key = TranslationKey.of("listener.cooldown."+ cooldown.material().getKey());
-			if (fluffy.getMessenger().getBaseComponent(key, Locale.US)==null){
+		if (cooldown.message()) {
+			TranslationKey key = TranslationKey.of("listener.cooldown." + cooldown.material().getKey());
+			if (fluffy.getMessenger().getBaseComponent(key, Locale.US) == null) {
 				key = Translations.LISTENER_COOLDOWN_DEFAULT;
 			}
 			fluffy.getMessenger()
@@ -167,15 +182,15 @@ public class CooldownManager implements Listener, Manager {
 
 	@EventHandler
 	public void onEnderPearl(ProjectileLaunchEvent event) {
-		if (!fluffy.getCombatConfig().isCustomCooldowns()){
+		if (!fluffy.getCombatConfig().isCustomCooldowns()) {
 			return;
 		}
-		if (event.getEntityType()== EntityType.ENDER_PEARL
+		if (event.getEntityType() == EntityType.ENDER_PEARL
 				&& event.getEntity().getShooter() != null
 				&& event.getEntity().getShooter() instanceof Player player
-		){
+		) {
 			Material material = Material.ENDER_PEARL;
-			if (cooldowns.get(material) != null){
+			if (cooldowns.get(material) != null) {
 				CombatManager combatManager = fluffy.getCombatManager();
 				if (combatManager.hasTags(player)) {
 					Cooldown cooldown = cooldowns.get(material);
@@ -192,11 +207,9 @@ public class CooldownManager implements Listener, Manager {
 
 	@Override
 	public void onDisable() {
-
 	}
 
 	@Override
 	public void onEnable() {
-
 	}
 }

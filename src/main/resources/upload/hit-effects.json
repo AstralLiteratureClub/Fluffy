@@ -1,11 +1,21 @@
 {
   "hit-effect.damage-amount": "<red>-%damage% ❤",
   "hit-effects.damage-amount.name": "<red>Damage Indicator",
-  "hit-effects.damage-amount.description": "<gray>Shows damage dealt when hitting an enemy",
-  "hit-effects.text-test.name": "<blue>Text Test",
-  "hit-effects.text-test.description": "<gray>Displays text indicator on hit",
+  "hit-effects.damage-amount.description": "<gray>Shows floating damage dealt when hitting an enemy",
   "hit-effects.bleed.name": "<red>Bleed",
   "hit-effects.bleed.description": "<gray>Spawns blood particles on hit",
+  "hit-effects.crit-sparks.name": "<yellow>Critical Spark",
+  "hit-effects.crit-sparks.description": "<gray>Bursts with golden sharpness and crit particles",
+  "hit-effects.flame-strike.name": "<gold>Flame Strike",
+  "hit-effects.flame-strike.description": "<gray>Ignites your hit with fiery sparks and embers",
+  "hit-effects.soul-strike.name": "<aqua>Soul Strike",
+  "hit-effects.soul-strike.description": "<gray>Bursts of soul flames and ethereal particles",
+  "hit-effects.electric-shock.name": "<blue>Electric Shock",
+  "hit-effects.electric-shock.description": "<gray>Electrifying sparks erupt across the target",
+  "hit-effects.emerald-splash.name": "<green>Emerald Splash",
+  "hit-effects.emerald-splash.description": "<gray>Radiant emerald villager particles burst on impact",
+  "hit-effects.void-strike.name": "<dark_purple>Void Strike",
+  "hit-effects.void-strike.description": "<gray>Ruptures the void releasing ender particles",
   "effects": [
     {
       "name": "damage-amount",
@@ -13,34 +23,134 @@
       "action": [
         {
           "type": "translation",
-          "translation": "hit-effect.damage-amount"
-        }
-      ]
-    },
-    {
-      "name": "text-test",
-      "material": "minecraft:blue_dye",
-      "action": [
-        {
-          "type": "text",
-          "text": "hit-effect.damage-amount"
+          "translation": "hit-effect.damage-amount",
+          "animation": "FLOAT_UP",
+          "duration": 25,
+          "scale": 1.1,
+          "billboard": "CENTER",
+          "shadowed": true,
+          "offset-y": 0.5,
+          "random-spread": 0.2
         }
       ]
     },
     {
       "name": "bleed",
-      "material": "minecraft:beetroot",
+      "material": "minecraft:redstone",
       "action": [
         {
           "type": "particle",
           "particle": "minecraft:block",
           "data": "minecraft:redstone_block",
-          "extra": 1,
-          "amount": 5,
+          "amount": 8,
+          "spread": 0.25,
+          "extra": 0.1
+        }
+      ]
+    },
+    {
+      "name": "crit-sparks",
+      "material": "minecraft:golden_sword",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:crit",
+          "amount": 10,
+          "spread": 0.3,
+          "extra": 0.15
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:enchanted_hit",
+          "amount": 6,
           "spread": 0.2,
-          "x": 0,
-          "y": 0,
-          "z": 0
+          "extra": 0.1
+        }
+      ]
+    },
+    {
+      "name": "flame-strike",
+      "material": "minecraft:fire_charge",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:flame",
+          "amount": 8,
+          "spread": 0.25,
+          "extra": 0.05
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:lava",
+          "amount": 2,
+          "spread": 0.2,
+          "extra": 0.0
+        }
+      ]
+    },
+    {
+      "name": "soul-strike",
+      "material": "minecraft:soul_lantern",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:soul_fire_flame",
+          "amount": 8,
+          "spread": 0.25,
+          "extra": 0.05
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:soul",
+          "amount": 2,
+          "spread": 0.2,
+          "extra": 0.02
+        }
+      ]
+    },
+    {
+      "name": "electric-shock",
+      "material": "minecraft:copper_bulb",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:electric_spark",
+          "amount": 10,
+          "spread": 0.3,
+          "extra": 0.1
+        }
+      ]
+    },
+    {
+      "name": "emerald-splash",
+      "material": "minecraft:emerald",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:happy_villager",
+          "amount": 8,
+          "spread": 0.3,
+          "extra": 0.05
+        }
+      ]
+    },
+    {
+      "name": "void-strike",
+      "material": "minecraft:crying_obsidian",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:portal",
+          "amount": 15,
+          "spread": 0.35,
+          "extra": 0.2
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:witch",
+          "amount": 5,
+          "spread": 0.25,
+          "extra": 0.05
         }
       ]
     }

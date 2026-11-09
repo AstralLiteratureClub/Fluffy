@@ -14,7 +14,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.entity.Display;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.Contract;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +23,7 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 public class EffectParser {
@@ -40,17 +41,16 @@ public class EffectParser {
             JsonReader reader = gson.newJsonReader(new FileReader(file));
             JsonElement element = gson.fromJson(reader, JsonElement.class);
 
-            if (element == null) {
+            if (element == null || !element.isJsonObject()) {
                 return;
             }
 
-            element = element.getAsJsonObject().get("effects");
-
-            if (element.isJsonArray()) {
-                for (JsonElement jsonElement : element.getAsJsonArray()) {
+            JsonElement effectsElem = element.getAsJsonObject().get("effects");
+            if (effectsElem != null && effectsElem.isJsonArray()) {
+                for (JsonElement jsonElement : effectsElem.getAsJsonArray()) {
                     if (jsonElement.isJsonObject()) {
                         ConfigurableEffect effect = parse(jsonElement.getAsJsonObject());
-                        if (effect == null){
+                        if (effect == null) {
                             continue;
                         }
                         effectManager.registerEffect(effect);
@@ -59,138 +59,224 @@ public class EffectParser {
             }
         } catch (FileNotFoundException e) {
             throw new RuntimeException(e);
+        } catch (Exception e) {
+            fluffy.getComponentLogger().error("Failed to parse cosmetic config {}: {}", file.getName(), e.getMessage());
         }
-
     }
 
     public ConfigurableEffect parse(@NotNull JsonObject obj) {
+        if (!obj.has("name")) {
+            return null;
+        }
         String name = obj.get("name").getAsString();
         try {
-            String materialName =  obj.get("material").getAsString();
-            Material material = Registry.MATERIAL.get(NamespacedKey.fromString(materialName));
+            String materialName = obj.has("material") ? obj.get("material").getAsString() : "minecraft:stone";
+            NamespacedKey matKey = NamespacedKey.fromString(materialName);
+            Material material = matKey != null ? Registry.MATERIAL.get(matKey) : null;
+            if (material == null) {
+                material = Material.MAGMA_CREAM;
+            }
+
+            String permission = obj.has("permission") && !obj.get("permission").isJsonNull()
+                    ? obj.get("permission").getAsString()
+                    : null;
+
             List<Effect> effects = new ArrayList<>();
+            JsonElement actionsElem = obj.get("action");
+            if (actionsElem != null && actionsElem.isJsonArray()) {
+                for (JsonElement element : actionsElem.getAsJsonArray()) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject action = element.getAsJsonObject();
 
-            for (JsonElement element : obj.get("action").getAsJsonArray()) {
-                JsonObject action = element.getAsJsonObject();
+                    try {
+                        String typeStr = action.has("type") ? action.get("type").getAsString().toUpperCase(Locale.ROOT) : "PARTICLE";
+                        Type type = Type.valueOf(typeStr);
+                        Effect effect = switch (type) {
+                            case PARTICLE -> parseParticleEffect(name, action);
+                            case TEXT -> parseTextEffect(name, action);
+                            case TRANSLATION -> parseTranslationEffect(name, action);
+                        };
 
-                try {
-                    Type type = Type.valueOf(action.get("type").getAsString().toUpperCase());
-                    Effect effect = switch (type) {
-                        case PARTICLE -> parseParticleEffect(name, action);
-                        case TEXT -> parseTextEffect(name, action);
-                        case TRANSLATION -> parseTranslationEffect(name, action);
-                    };
-
-                    if (effect == null) {
-                        throw new IllegalStateException("While parsing hit effect action received null.");
+                        if (effect != null) {
+                            effects.add(effect);
+                        }
+                    } catch (IllegalArgumentException e) {
+                        fluffy.getLogger().warning("Invalid action type in cosmetic " + name + ": " + e.getMessage());
+                    } catch (Exception e) {
+                        fluffy.getComponentLogger().warn("Error parsing action in cosmetic {}: {}", name, e.getMessage());
                     }
-
-                    effects.add(effect);
-                } catch (IllegalArgumentException e) {
-                    fluffy.getLogger().warning("Invalid action type: " + action.get("type").getAsString().toUpperCase()+". Skipping entire hit effect: "+ name);
                 }
             }
 
-            return new ConfigurableEffect(effects,
+            return new ConfigurableEffect(
+                    effects,
                     fluffy,
                     name,
-                    TranslationKey.of(effectManager.getName()+"."+name.toLowerCase()+".name"),
-                    TranslationKey.of(effectManager.getName()+"."+name.toLowerCase()+".description"),
-                    ItemStack.of(material)
-                    );
-        } catch (NullPointerException | IllegalStateException e) {
-            fluffy.getComponentLogger().warn("Couldn't load hit effect {} skipping it.", name, e);
+                    TranslationKey.of(effectManager.getName() + "." + name.toLowerCase() + ".name"),
+                    TranslationKey.of(effectManager.getName() + "." + name.toLowerCase() + ".description"),
+                    ItemStack.of(material),
+                    permission
+            );
+        } catch (Exception e) {
+            fluffy.getComponentLogger().warn("Couldn't load cosmetic {} skipping it: {}", name, e.getMessage());
         }
         return null;
     }
 
-    @Contract("_, _ -> new")
-    private @NotNull ParticleEffect parseParticleEffect(String name, JsonObject obj) {
-        Particle particle = Registry.PARTICLE_TYPE.get(NamespacedKey.fromString(obj.get("particle").getAsString()));
-        if (particle == null) {
-            throw new IllegalStateException("Unknown particle type: " + name);
+    private @Nullable ParticleEffect parseParticleEffect(String name, JsonObject obj) {
+        if (!obj.has("particle")) {
+            return null;
         }
-        int amount = getOrElse(obj.get("amount"), element->element.getAsInt(), 1);
-        double spread = getOrElse(obj.get("spread"), element->element.getAsDouble(), 1D);
-        double x = getOrElse(obj.get("x"), element->element.getAsDouble(), 1D);
-        double y = getOrElse(obj.get("y"), element->element.getAsDouble(), 1D);
-        double z = getOrElse(obj.get("z"), element->element.getAsDouble(), 1D);
-        int extra = getOrElse(obj.get("extra"), element->element.getAsInt(), 1);
-        String data = getOrElse(obj.get("data"), element->element.getAsString(), null);
+        String particleName = obj.get("particle").getAsString();
+        NamespacedKey particleKey = NamespacedKey.fromString(particleName);
+        Particle particle = particleKey != null ? Registry.PARTICLE_TYPE.get(particleKey) : null;
+        if (particle == null) {
+            throw new IllegalStateException("Unknown particle type: " + particleName);
+        }
+
+        int amount = getOrElse(obj.get("amount"), JsonElement::getAsInt, 1);
+        double spread = getOrElse(obj.get("spread"), JsonElement::getAsDouble, 0.1D);
+        double x = getOrElse(obj.get("x"), JsonElement::getAsDouble, spread);
+        double y = getOrElse(obj.get("y"), JsonElement::getAsDouble, spread);
+        double z = getOrElse(obj.get("z"), JsonElement::getAsDouble, spread);
+        double extra = getOrElse(obj.get("extra"), JsonElement::getAsDouble, 0.0D);
+        String data = getOrElse(obj.get("data"), JsonElement::getAsString, null);
+
+        double offX = getOrElse(obj.get("offset-x"), JsonElement::getAsDouble, 0.0);
+        double offY = getOrElse(obj.get("offset-y"), JsonElement::getAsDouble, 0.0);
+        double offZ = getOrElse(obj.get("offset-z"), JsonElement::getAsDouble, 0.0);
+        Vector offset = new Vector(offX, offY, offZ);
+
+        boolean force = getOrElse(obj.get("force"), JsonElement::getAsBoolean, false);
+
+        ParticleEffect.Shape shape = ParticleEffect.Shape.POINT;
+        if (obj.has("shape")) {
+            try {
+                shape = ParticleEffect.Shape.valueOf(obj.get("shape").getAsString().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        double radius = getOrElse(obj.get("radius"), JsonElement::getAsDouble, 0.5D);
+        double height = getOrElse(obj.get("height"), JsonElement::getAsDouble, 1.5D);
+        int points = getOrElse(obj.get("points"), JsonElement::getAsInt, 12);
 
         return new ParticleEffect(
                 fluffy,
-                name+"-particle-effect",
+                name + "-particle-effect",
                 particle,
                 amount,
                 x,
                 y,
                 z,
                 extra,
-                data
+                data,
+                offset,
+                force,
+                shape,
+                radius,
+                height,
+                points
         );
     }
 
     private @Nullable TextEffect parseTextEffect(String name, JsonObject obj) {
-        String value = obj.get("text").getAsString();
-        if (value == null){
+        String value = obj.has("text") ? obj.get("text").getAsString() : null;
+        if (value == null) {
             return null;
         }
-        Display.Billboard billboard = getOrElse(obj.get("billboard"), element-> Display.Billboard.valueOf(element.getAsString().toUpperCase()), Display.Billboard.CENTER); 
-        boolean seeThrough = getOrElse(obj.get("see-through"), element-> element.getAsBoolean(), false);
-        boolean shadowed = getOrElse(obj.get("shadowed"), element-> element.getAsBoolean(), true);
-        Color background = parseHex(
-                getOrElse(obj.get("color"), element -> element.getAsString(), null)
-        );
-        AbstractTextEffect.Animation animation = getOrElse(obj.get("animation"), element -> AbstractTextEffect.Animation.valueOf(element.getAsString().toUpperCase()), AbstractTextEffect.Animation.STAY);
+        Display.Billboard billboard = parseBillboard(obj);
+        boolean seeThrough = getOrElse(obj.get("see-through"), JsonElement::getAsBoolean, false);
+        boolean shadowed = getOrElse(obj.get("shadowed"), JsonElement::getAsBoolean, true);
+        Color background = parseHex(getOrElse(obj.get("color"), JsonElement::getAsString, null));
+        AbstractTextEffect.Animation animation = parseAnimation(obj);
 
-        return new TextEffect(fluffy, name+"-text-effect", MiniMessage.miniMessage().deserialize(value), seeThrough, shadowed, billboard, background, animation);
+        long duration = getOrElse(obj.get("duration"), JsonElement::getAsLong, 20L);
+        float scale = getOrElse(obj.get("scale"), JsonElement::getAsFloat, 1.0f);
+        Vector offset = parseOffset(obj);
+        double randomSpread = getOrElse(obj.get("random-spread"), JsonElement::getAsDouble,
+                getOrElse(obj.get("random-offset"), JsonElement::getAsDouble, 0.0));
+
+        return new TextEffect(fluffy, name + "-text-effect", MiniMessage.miniMessage().deserialize(value),
+                seeThrough, shadowed, billboard, background, animation, duration, scale, offset, randomSpread);
     }
 
-    private TextTranslationEffect parseTranslationEffect(String name, JsonObject obj) {
-        String value = obj.get("translation").getAsString();
-        if (value == null){
+    private @Nullable TextTranslationEffect parseTranslationEffect(String name, JsonObject obj) {
+        String value = obj.has("translation") ? obj.get("translation").getAsString() : null;
+        if (value == null) {
             return null;
         }
-        Display.Billboard billboard = getOrElse(obj.get("billboard"), element-> Display.Billboard.valueOf(element.getAsString().toUpperCase()), Display.Billboard.CENTER);
-        boolean seeThrough = getOrElse(obj.get("see-through"), element-> element.getAsBoolean(), false);
-        boolean shadowed = getOrElse(obj.get("shadowed"), element-> element.getAsBoolean(), true);
-        Color background = parseHex(
-                getOrElse(obj.get("color"), element -> element.getAsString(), null)
-        );
-        AbstractTextEffect.Animation animation = getOrElse(obj.get("animation"), element -> AbstractTextEffect.Animation.valueOf(element.getAsString().toUpperCase()), AbstractTextEffect.Animation.STAY);
+        Display.Billboard billboard = parseBillboard(obj);
+        boolean seeThrough = getOrElse(obj.get("see-through"), JsonElement::getAsBoolean, false);
+        boolean shadowed = getOrElse(obj.get("shadowed"), JsonElement::getAsBoolean, true);
+        Color background = parseHex(getOrElse(obj.get("color"), JsonElement::getAsString, null));
+        AbstractTextEffect.Animation animation = parseAnimation(obj);
 
-        return new TextTranslationEffect(fluffy, name+"-text-effect", TranslationKey.of(value), seeThrough, shadowed, billboard, background, animation);
+        long duration = getOrElse(obj.get("duration"), JsonElement::getAsLong, 20L);
+        float scale = getOrElse(obj.get("scale"), JsonElement::getAsFloat, 1.0f);
+        Vector offset = parseOffset(obj);
+        double randomSpread = getOrElse(obj.get("random-spread"), JsonElement::getAsDouble,
+                getOrElse(obj.get("random-offset"), JsonElement::getAsDouble, 0.0));
+
+        return new TextTranslationEffect(fluffy, name + "-text-effect", TranslationKey.of(value),
+                seeThrough, shadowed, billboard, background, animation, duration, scale, offset, randomSpread);
+    }
+
+    private Display.Billboard parseBillboard(JsonObject obj) {
+        return getOrElse(obj.get("billboard"), element -> {
+            try {
+                return Display.Billboard.valueOf(element.getAsString().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return Display.Billboard.CENTER;
+            }
+        }, Display.Billboard.CENTER);
+    }
+
+    private AbstractTextEffect.Animation parseAnimation(JsonObject obj) {
+        return getOrElse(obj.get("animation"), element -> {
+            try {
+                return AbstractTextEffect.Animation.valueOf(element.getAsString().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return AbstractTextEffect.Animation.STAY;
+            }
+        }, AbstractTextEffect.Animation.STAY);
+    }
+
+    private Vector parseOffset(JsonObject obj) {
+        double offX = getOrElse(obj.get("offset-x"), JsonElement::getAsDouble, 0.0);
+        double offY = getOrElse(obj.get("offset-y"), JsonElement::getAsDouble, 0.0);
+        double offZ = getOrElse(obj.get("offset-z"), JsonElement::getAsDouble, 0.0);
+        return new Vector(offX, offY, offZ);
     }
 
     private <T> T getOrElse(JsonElement element, Function<JsonElement, T> elementToType, T orElse) {
-        if (element == null) {
+        if (element == null || element.isJsonNull()) {
             return orElse;
         }
-        return elementToType.apply(element);
+        try {
+            return elementToType.apply(element);
+        } catch (Exception e) {
+            return orElse;
+        }
     }
 
     public static Color parseHex(String color) {
-        if (color == null) {
+        if (color == null || color.isBlank()) {
             return null;
         }
         try {
-            int red = Integer.parseInt(color.substring(1, 3), 16);
-            int green = Integer.parseInt(color.substring(3, 5), 16);
-            int blue = Integer.parseInt(color.substring(5, 7), 16);
-            return Color.fromRGB(red, green, blue);
+            String hex = color.startsWith("#") ? color.substring(1) : color;
+            if (hex.length() == 6) {
+                int red = Integer.parseInt(hex.substring(0, 2), 16);
+                int green = Integer.parseInt(hex.substring(2, 4), 16);
+                int blue = Integer.parseInt(hex.substring(4, 6), 16);
+                return Color.fromRGB(red, green, blue);
+            }
         } catch (NumberFormatException e) {
-            FluffyCombat.getPlugin(FluffyCombat.class).getComponentLogger().warn("Couldn't parse hex color string.", new IllegalArgumentException("Couldn't parse color from hex code: "+color, e));
+            FluffyCombat.getPlugin(FluffyCombat.class).getComponentLogger().warn("Couldn't parse hex color: {}", color);
         }
         return null;
     }
 
-    private JsonElement tryOrNull(JsonObject obj, String name) {
-        if (obj.has(name)) {
-            return obj.get(name);
-        }
-        return null;
-    }
     enum Type {
         TRANSLATION,
         TEXT,

@@ -26,6 +26,11 @@ public abstract class RegionManager implements Manager {
         }
 
         @Override
+        public boolean canDisplayArrowTrails(Location location) {
+            return true;
+        }
+
+        @Override
         public boolean canEnterCombat(Player victim, Location location) {
             return true;
         }
@@ -70,6 +75,9 @@ public abstract class RegionManager implements Manager {
 
     public abstract boolean canDisplayHitEffects(Location location);
     public abstract boolean canDisplayDeathEffects(Location location);
+    public boolean canDisplayArrowTrails(Location location) {
+        return canDisplayHitEffects(location);
+    }
 
     public abstract boolean canEnterCombat(Player victim, Location location);
     public abstract Color getBarrierColor(Location location);

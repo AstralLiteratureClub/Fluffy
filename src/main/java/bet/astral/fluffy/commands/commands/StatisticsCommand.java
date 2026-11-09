@@ -11,8 +11,6 @@ import bet.astral.fluffy.statistic.Statistics;
 import bet.astral.messenger.v2.placeholder.Placeholder;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import bet.astral.messenger.v2.translation.TranslationKey;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -45,13 +43,14 @@ public class StatisticsCommand extends FluffyCommand {
                         .handler(this::handleView), "stats");
         stats.register();
 
-        command(stats, "edit", Description.of("Edit player statistics"),
-                b -> b.permission(Permission.of("fluffy.statistics.edit"))
+        command("statistics", Description.of("Edit player statistics"),
+                b -> b.literal("edit")
+                        .permission(Permission.of("fluffy.statistics.edit"))
                         .required(OfflinePlayerParser.offlinePlayerComponent().name("user").description(Description.of("Target user to edit statistics of")))
                         .required(EnumParser.enumComponent(EditAction.class).name("action").description(Description.of("Action: add, remove, reset, or set")))
                         .required(StatisticParser.statisticComponent().name("statistic").description(Description.of("Statistic to edit")))
                         .optional(IntegerParser.<CommandSender>integerComponent().name("amount").description(Description.of("Amount for the action")))
-                        .handler(this::handleEdit)
+                        .handler(this::handleEdit), "stats"
         ).register();
     }
 

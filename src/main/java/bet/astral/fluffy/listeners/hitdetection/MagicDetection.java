@@ -27,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+
 @IgnoreRegistration
 public class MagicDetection implements Listener {
 	private final FluffyCombat fluffy;
@@ -36,9 +37,10 @@ public class MagicDetection implements Listener {
 		this.fluffy = fluffyCombat;
 	}
 
-	public static void handleEffects(@Nullable LivingEntity whoPlaced, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList){
+	public static void handleEffects(@Nullable LivingEntity whoPlaced, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
 		MagicDetection magicDetection = FluffyCombat.getPlugin(FluffyCombat.class).getMagicDetection();
-		effectList.forEach(effect->{
+		if (magicDetection == null) return;
+		effectList.forEach(effect -> {
 			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
 			if (whoPlaced != null) {
 				magicDetection.whoGave.get(effect).put(to.getUniqueId(), whoPlaced.getUniqueId());
@@ -47,16 +49,20 @@ public class MagicDetection implements Listener {
 			}
 		});
 	}
-	public static void handleEffects(int hashCode, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList){
+
+	public static void handleEffects(int hashCode, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
 		MagicDetection magicDetection = FluffyCombat.getPlugin(FluffyCombat.class).getMagicDetection();
-		effectList.forEach(effect->{
+		if (magicDetection == null) return;
+		effectList.forEach(effect -> {
 			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
 			magicDetection.whoGave.get(effect).put(to.getUniqueId(), hashCode);
 		});
 	}
 
 	private static void handleEffectCloud(AreaEffectCloud areaEffectCloud, LivingEntity entity) {
-		Player player = (Player) entity;
+		if (!(entity instanceof Player player)) {
+			return;
+		}
 		CombatConfig combatConfig = FluffyCombat.getPlugin(FluffyCombat.class).getCombatConfig();
 		if (!combatConfig.isLingeringPotionDetection()) {
 			return;
@@ -68,7 +74,7 @@ public class MagicDetection implements Listener {
 
 		List<PotionEffectType> types = effects(areaEffectCloud);
 		List<PotionEffectType> combat = combatConfig.getPotionsToBeginCombat();
-        boolean isCombatEnabling = isCombat(types, combat);
+		boolean isCombatEnabling = isCombat(types, combat);
 		if (!isCombatEnabling) {
 			return;
 		}
@@ -78,53 +84,61 @@ public class MagicDetection implements Listener {
 				if (!combatConfig.isDispenserLingeringPotionCombat()) {
 					return;
 				}
-				BeginCombatListener.handle(player, block, CombatCause.LINGERING_POTION); // Creates combat user for the block
+				BeginCombatListener.handle(player, block, CombatCause.LINGERING_POTION);
 				BlockCombatUser blockCombatUser = FluffyCombat.getPlugin(FluffyCombat.class).getBlockUserManager().getUser(block.getLocation());
-				assert blockCombatUser != null;
-				handleEffects(blockCombatUser.hashCode(), player, types);
+				if (blockCombatUser != null) {
+					handleEffects(blockCombatUser.hashCode(), player, types);
+				}
 			}
 			return;
 		}
-		LivingEntity livingEntity = (LivingEntity) source;
-		handleEffects(livingEntity, player, types);
+		if (source instanceof LivingEntity livingEntity) {
+			handleEffects(livingEntity, player, types);
+		}
 		if (source instanceof Player attacker) {
 			BeginCombatListener.handle(player, attacker, null, CombatCause.LINGERING_POTION, 0);
 		}
 	}
-	private static boolean isCombat(List<PotionEffectType> types, List<PotionEffectType> combatPotions){
+
+	private static boolean isCombat(List<PotionEffectType> types, List<PotionEffectType> combatPotions) {
 		for (PotionEffectType type : types) {
-			for (PotionEffectType other : combatPotions){
-				if (other.getKey().equals(type.getKey())){
+			for (PotionEffectType other : combatPotions) {
+				if (other.getKey().equals(type.getKey())) {
 					return true;
 				}
 			}
 		}
 		return false;
 	}
+
 	private static List<PotionEffectType> effects(ThrownPotion potion) {
 		return combine(potion.getPotionMeta().getBasePotionType().getPotionEffects(),
 				potion.getPotionMeta().getCustomEffects());
 	}
+
 	private static List<PotionEffectType> effects(AreaEffectCloud potion) {
-		potion.getBasePotionType().getPotionEffects();
 		return combine(potion.getBasePotionType().getPotionEffects(),
 				potion.getCustomEffects());
 	}
-	private static List<PotionEffectType> combine(@NotNull List<@NotNull PotionEffect> effects, @NotNull List<@NotNull PotionEffect> effects2){
+
+	private static List<PotionEffectType> combine(@NotNull List<@NotNull PotionEffect> effects, @NotNull List<@NotNull PotionEffect> effects2) {
 		List<PotionEffectType> types = new LinkedList<>();
 		for (@NotNull PotionEffect type : effects) {
 			types.add(type.getType());
 		}
 		for (@NotNull PotionEffect type : effects2) {
-			if (types.contains(type.getType())){
+			if (types.contains(type.getType())) {
 				continue;
 			}
 			types.add(type.getType());
 		}
 		return types;
 	}
+
 	private static void handleSplash(ThrownPotion potion, LivingEntity entity) {
-		Player player = (Player) entity;
+		if (!(entity instanceof Player player)) {
+			return;
+		}
 		CombatConfig combatConfig = FluffyCombat.getPlugin(FluffyCombat.class).getCombatConfig();
 		ProjectileSource source = potion.getShooter();
 		if (source instanceof BlockProjectileSource && !combatConfig.isDispenserSplashPotionCombat()) {
@@ -139,37 +153,39 @@ public class MagicDetection implements Listener {
 			Block block = projectileSource.getBlock();
 			BeginCombatListener.handle(player, block, CombatCause.SPLASH_POTION);
 			BlockCombatUser blockCombatUser = FluffyCombat.getPlugin(FluffyCombat.class).getBlockUserManager().getUser(block.getLocation());
-			assert blockCombatUser != null;
-			handleEffects(blockCombatUser.hashCode(), player, types);
+			if (blockCombatUser != null) {
+				handleEffects(blockCombatUser.hashCode(), player, types);
+			}
 		} else if (source instanceof Player attacker) {
 			BeginCombatListener.handle(player, attacker, null, CombatCause.SPLASH_POTION, 0);
 			handleEffects(attacker, player, types);
+		} else if (source instanceof LivingEntity livingEntity) {
+			handleEffects(livingEntity, player, types);
 		}
 	}
 
 	@EventHandler
-	private void onPotionSplash(PotionSplashEvent event){
+	private void onPotionSplash(PotionSplashEvent event) {
 		CombatConfig combatConfig = fluffy.getCombatConfig();
-		if (!combatConfig.isSplashPotionDetection()){
+		if (!combatConfig.isSplashPotionDetection()) {
 			return;
 		}
 
-		if (event.getAffectedEntities().isEmpty()){
+		if (event.getAffectedEntities().isEmpty()) {
 			return;
 		}
-		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR ).toList()) {
+		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR).toList()) {
 			handleSplash(event.getPotion(), livingEntity);
 		}
 	}
 
 	@EventHandler
-	private void onAreaEffect(AreaEffectCloudApplyEvent event){
+	private void onAreaEffect(AreaEffectCloudApplyEvent event) {
 		AreaEffectCloud cloud = event.getEntity();
 		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR).toList()) {
 			handleEffectCloud(cloud, livingEntity);
 		}
 	}
-
 
 	@EventHandler(priority = EventPriority.HIGHEST)
 	private void onMagicDamageMore(EntityDamageByEntityEvent event) {
@@ -190,75 +206,75 @@ public class MagicDetection implements Listener {
 			return;
 		}
 		CombatConfig combatConfig = fluffy.getCombatConfig();
-		if (combatConfig.getPotionsToBeginCombat().stream().noneMatch(potion->potion.getKey().equals(effectType.getKey()))){
+		if (combatConfig.getPotionsToBeginCombat().stream().noneMatch(potion -> potion.getKey().equals(effectType.getKey()))) {
 			return;
 		}
 
-		if (whoGave.get(PotionEffectType.INSTANT_DAMAGE).get(event.getEntity().getUniqueId()) == null) {
+		Map<UUID, Object> effectMap = whoGave.get(effectType);
+		if (effectMap == null) {
 			return;
 		}
-		Object whoGave = this.whoGave.get(effectType).get(event.getEntity().getUniqueId());
-		if (whoGave instanceof Integer hash) {
+		Object who = effectMap.get(event.getEntity().getUniqueId());
+		if (who == null) {
+			return;
+		}
+
+		if (who instanceof Integer hash) {
 			BlockUserManager blockUserManager = fluffy.getBlockUserManager();
 			BlockCombatUser blockUser = blockUserManager.getUser(hash);
-			if (blockUser == null) {
-				return;
-			}
-			if (!blockUser.isAlive()) {
+			if (blockUser == null || !blockUser.isAlive()) {
 				return;
 			}
 			BeginCombatListener.handle(victim, blockUser, CombatCause.EFFECT_STATUS);
-		} else if (whoGave instanceof UUID uuid) {
+		} else if (who instanceof UUID uuid) {
 			OfflinePlayer player = fluffy.getServer().getOfflinePlayer(uuid);
 			BeginCombatListener.handle(victim, player, null, CombatCause.EFFECT_STATUS, event.getFinalDamage());
 		}
 	}
 
 	@EventHandler
-	private void onMagicDamage(EntityDamageByEntityEvent event){
-		if (!(event.getEntity() instanceof Player player)){
+	private void onMagicDamage(EntityDamageByEntityEvent event) {
+		if (!(event.getEntity() instanceof Player player)) {
 			return;
 		}
 		CombatConfig combatConfig = fluffy.getCombatConfig();
-		if (event.getDamager() instanceof AreaEffectCloud areaEffectCloud){
+		if (event.getDamager() instanceof AreaEffectCloud areaEffectCloud) {
 			handleEffectCloud(areaEffectCloud, player);
-
-		}else if (event.getDamager() instanceof ThrownPotion potion){
-			if (!combatConfig.isSplashPotionDetection()){
+		} else if (event.getDamager() instanceof ThrownPotion potion) {
+			if (!combatConfig.isSplashPotionDetection()) {
 				return;
 			}
 			ProjectileSource source = potion.getShooter();
 			List<PotionEffectType> types = new LinkedList<>();
 			boolean isCombatEnabling = false;
-			for (PotionEffect potionEffect : potion.getPotionMeta().getCustomEffects()){
+			for (PotionEffect potionEffect : potion.getPotionMeta().getCustomEffects()) {
 				types.add(potionEffect.getType());
-				if (combatConfig.getPotionsToBeginCombat().stream().anyMatch(potionType->potionType.getKey().equals(potionEffect.getType().getKey()))){
+				if (combatConfig.getPotionsToBeginCombat().stream().anyMatch(potionType -> potionType.getKey().equals(potionEffect.getType().getKey()))) {
 					isCombatEnabling = true;
 				}
 			}
-			if (!isCombatEnabling){
+			if (!isCombatEnabling) {
 				return;
 			}
-			if (source instanceof BlockProjectileSource projectileSource){
+			if (source instanceof BlockProjectileSource projectileSource) {
 				Block block = projectileSource.getBlock();
-				if (block.getBlockData() instanceof Dispenser){
-					if (combatConfig.isDispenserSplashPotionCombat()){
+				if (block.getBlockData() instanceof Dispenser) {
+					if (!combatConfig.isDispenserSplashPotionCombat()) {
 						return;
 					}
-					BeginCombatListener.handle(player, block, CombatCause.SPLASH_POTION); // Creates combat user for the block
+					BeginCombatListener.handle(player, block, CombatCause.SPLASH_POTION);
 					BlockCombatUser blockCombatUser = fluffy.getBlockUserManager().getUser(block.getLocation());
-					assert blockCombatUser != null;
-
-					handleEffects(blockCombatUser.hashCode(), player, types);
+					if (blockCombatUser != null) {
+						handleEffects(blockCombatUser.hashCode(), player, types);
+					}
 				}
 				return;
 			}
-			LivingEntity livingEntity = (LivingEntity) source;
-			handleEffects(livingEntity, player, types);
-			if (source instanceof Player attacker){
-				if (event.getEntity() instanceof Player victim) {
-					BeginCombatListener.handle(victim, attacker, null, CombatCause.SPLASH_POTION, event.getFinalDamage());
-                }
+			if (source instanceof LivingEntity livingEntity) {
+				handleEffects(livingEntity, player, types);
+			}
+			if (source instanceof Player attacker) {
+				BeginCombatListener.handle(player, attacker, null, CombatCause.SPLASH_POTION, event.getFinalDamage());
 			}
 		}
 	}

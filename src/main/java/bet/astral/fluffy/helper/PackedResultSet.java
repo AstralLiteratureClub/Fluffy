@@ -28,17 +28,21 @@ public class PackedResultSet implements ResultSet {
     }
 
     public UUID getUniqueId(int column) throws SQLException {
-        return UUID.fromString(getString(column));
+        String str = getString(column);
+        return str != null ? UUID.fromString(str) : null;
     }
     public UUID getUUID(int column) throws SQLException {
-        return UUID.fromString(getString(column));
+        String str = getString(column);
+        return str != null ? UUID.fromString(str) : null;
     }
 
     public UUID getUniqueId(String columnLabel) throws SQLException {
-        return UUID.fromString(getString(columnLabel));
+        String str = getString(columnLabel);
+        return str != null ? UUID.fromString(str) : null;
     }
     public UUID getUUID(String columnLabel) throws SQLException {
-        return UUID.fromString(getString(columnLabel));
+        String str = getString(columnLabel);
+        return str != null ? UUID.fromString(str) : null;
     }
 
     public <E extends Enum<E>> E getEnum(int columnIndex, Class<E> enumClass) throws SQLException {

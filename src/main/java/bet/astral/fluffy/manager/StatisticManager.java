@@ -14,13 +14,13 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class StatisticManager implements Listener, Manager {
-	private final Map<UUID, Account> users = new HashMap<>();
+	private final Map<UUID, Account> users = new ConcurrentHashMap<>();
 	private final FluffyCombat fluffy;
 
 
@@ -55,23 +55,34 @@ public class StatisticManager implements Listener, Manager {
 
 	@Nullable
 	public Account get(UUID uuid) {
+		if (uuid == null) {
+			return null;
+		}
 		return users.get(uuid);
 	}
 
-	@NotNull
+	@Nullable
 	public Account get(Player player) {
+		if (player == null) {
+			return null;
+		}
 		return users.get(player.getUniqueId());
 	}
 
 	public CompletableFuture<Void> load(OfflinePlayer player) {
-		if (users.get(player.getUniqueId()) != null){
+		if (player == null || users.get(player.getUniqueId()) != null){
+			return CompletableFuture.completedFuture(null);
+		}
+		if (fluffy.getStatisticsDatabase() == null) {
 			return CompletableFuture.completedFuture(null);
 		}
 		return fluffy.getStatisticsDatabase()
 				.load(player.getUniqueId()).thenAccept(account->{
-					users.put(account.getId(), account);
-					AccountLoadEvent event = new AccountLoadEvent(true, account);
-					event.callEvent();
+					if (account != null) {
+						users.put(account.getId(), account);
+						AccountLoadEvent event = new AccountLoadEvent(true, account);
+						event.callEvent();
+					}
 				});
 	}
 }

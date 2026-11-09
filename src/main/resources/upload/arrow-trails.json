@@ -1,0 +1,162 @@
+{
+  "arrow-trails.flame.name": "<gold>Flame Trail",
+  "arrow-trails.flame.description": "<gray>Shoots arrows surrounded by blazing fire",
+  "arrow-trails.soul-fire.name": "<aqua>Soul Fire Trail",
+  "arrow-trails.soul-fire.description": "<gray>Envelops arrows in ghostly cyan flames",
+  "arrow-trails.electric.name": "<yellow>Electric Spark",
+  "arrow-trails.electric.description": "<gray>High-voltage electric sparks trail your arrows",
+  "arrow-trails.rainbow-dust.name": "<light_purple>Rainbow Dust",
+  "arrow-trails.rainbow-dust.description": "<gray>Magical shifting rainbow particles follow each shot",
+  "arrow-trails.ender.name": "<dark_purple>Ender Stream",
+  "arrow-trails.ender.description": "<gray>Mysterious void particles warped through the end",
+  "arrow-trails.notes.name": "<green>Musical Melody",
+  "arrow-trails.notes.description": "<gray>Vibrant musical notes singing along the flight path",
+  "arrow-trails.hearts.name": "<red>Cupid's Hearts",
+  "arrow-trails.hearts.description": "<gray>Leaves a sweet trail of loving hearts",
+  "arrow-trails.cherry.name": "<light_purple>Cherry Blossom",
+  "arrow-trails.cherry.description": "<gray>Delicate cherry blossom petals drifting behind your arrow",
+  "arrow-trails.totem.name": "<yellow>Totem Shimmer",
+  "arrow-trails.totem.description": "<gray>Golden immortality sparks streaming from the arrow",
+  "arrow-trails.bubble.name": "<blue>Ocean Bubble",
+  "arrow-trails.bubble.description": "<gray>Underwater bubbles streaming through the air",
+  "effects": [
+    {
+      "name": "flame",
+      "material": "minecraft:blaze_powder",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:flame",
+          "amount": 2,
+          "spread": 0.05,
+          "extra": 0.01
+        }
+      ]
+    },
+    {
+      "name": "soul-fire",
+      "material": "minecraft:soul_campfire",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:soul_fire_flame",
+          "amount": 2,
+          "spread": 0.05,
+          "extra": 0.01
+        }
+      ]
+    },
+    {
+      "name": "electric",
+      "material": "minecraft:lightning_rod",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:electric_spark",
+          "amount": 3,
+          "spread": 0.08,
+          "extra": 0.05
+        }
+      ]
+    },
+    {
+      "name": "rainbow-dust",
+      "material": "minecraft:glowstone_dust",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:dust_color_transition",
+          "data": "#FF007F,#00FFFF,1.2",
+          "amount": 2,
+          "spread": 0.05,
+          "extra": 0.0
+        }
+      ]
+    },
+    {
+      "name": "ender",
+      "material": "minecraft:ender_pearl",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:portal",
+          "amount": 4,
+          "spread": 0.1,
+          "extra": 0.1
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:dragon_breath",
+          "amount": 1,
+          "spread": 0.05,
+          "extra": 0.01
+        }
+      ]
+    },
+    {
+      "name": "notes",
+      "material": "minecraft:note_block",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:note",
+          "amount": 1,
+          "spread": 0.1,
+          "extra": 0.5
+        }
+      ]
+    },
+    {
+      "name": "hearts",
+      "material": "minecraft:poppy",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:heart",
+          "amount": 1,
+          "spread": 0.05,
+          "extra": 0.0
+        }
+      ]
+    },
+    {
+      "name": "cherry",
+      "material": "minecraft:cherry_leaves",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:cherry_leaves",
+          "amount": 2,
+          "spread": 0.1,
+          "extra": 0.02
+        }
+      ]
+    },
+    {
+      "name": "totem",
+      "material": "minecraft:totem_of_undying",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:totem_of_undying",
+          "amount": 3,
+          "spread": 0.05,
+          "extra": 0.05
+        }
+      ]
+    },
+    {
+      "name": "bubble",
+      "material": "minecraft:heart_of_the_sea",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:bubble_pop",
+          "amount": 3,
+          "spread": 0.08,
+          "extra": 0.02
+        }
+      ]
+    }
+  ]
+}

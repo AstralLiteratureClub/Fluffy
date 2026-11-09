@@ -9,6 +9,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,14 +22,22 @@ public class ConfigurableEffect extends Effect implements NamedEffect {
     private final TranslationKey description;
     @Getter
     private final ItemStack displayItem;
+    @Getter
+    @Nullable
+    private final String permission;
 
     public ConfigurableEffect(@NotNull List<Effect> effects, FluffyCombat fluffyCombat, String name, TranslationKey formattedName, TranslationKey description, ItemStack displayItem) {
+        this(effects, fluffyCombat, name, formattedName, description, displayItem, null);
+    }
+
+    public ConfigurableEffect(@NotNull List<Effect> effects, FluffyCombat fluffyCombat, String name, TranslationKey formattedName, TranslationKey description, ItemStack displayItem, @Nullable String permission) {
         super(fluffyCombat, name);
         this.effects = effects;
         this.name = name;
         this.formattedName = formattedName;
         this.description = description;
         this.displayItem = displayItem;
+        this.permission = permission;
     }
 
     @Override
@@ -53,5 +62,4 @@ public class ConfigurableEffect extends Effect implements NamedEffect {
     public TranslationKey getFormattedName() {
         return formattedName;
     }
-
 }

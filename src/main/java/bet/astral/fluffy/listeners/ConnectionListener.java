@@ -19,9 +19,15 @@ public class ConnectionListener implements Listener {
 
 	@EventHandler(priority = EventPriority.NORMAL)
 	private void onJoin(@NotNull PlayerJoinEvent event){
+		if (fluffy.getUserManager() == null) {
+			return;
+		}
 		fluffy.getUserManager().load(event.getPlayer());
 		CombatUser user = fluffy.getUserManager().getUser(event.getPlayer());
 		CombatConfig config = fluffy.getCombatConfig();
+		if (config == null) {
+			return;
+		}
 		int rejoinTicks = config.getCombatLogRejoinTicks();
 		if (user != null){
 			if (user.getTaskRejoinTimer() != null){

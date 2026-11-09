@@ -15,6 +15,7 @@ import bet.astral.fluffy.manager.UserManager;
 import bet.astral.fluffy.messenger.Placeholders;
 import bet.astral.fluffy.messenger.Translations;
 import bet.astral.fluffy.statistic.Account;
+import bet.astral.fluffy.statistic.PlaceholderAccount;
 import bet.astral.fluffy.statistic.Statistics;
 import bet.astral.messenger.v2.Messenger;
 import bet.astral.messenger.v2.delay.Delay;
@@ -46,57 +47,67 @@ public class QuitWhileInCombatListener implements Listener {
 	@EventHandler
 	private void onJoin(PlayerJoinEvent event) {
 		Player player = event.getPlayer();
-		boolean logged = fluffy.getCombatLogManager().hasCombatLogged(player); // Automatically deleted
-		fluffy.getCombatLogDatabase().getLog(player.getUniqueId())
-				.thenAccept(log -> {
-					if (log != null) {
-						Messenger messenger = fluffy.getMessenger();
-						TranslationKey playerMessage = Translations.COMBAT_REJOINED_PLAYER;
-						TranslationKey broadCastMessage = Translations.COMBAT_REJOINED_BROADCAST;
+		fluffy.getCombatLogManager().hasCombatLogged(player);
+		ICombatLogDatabase combatLogDB = fluffy.getCombatLogDatabase();
+		if (combatLogDB == null) {
+			return;
+		}
+		var logFuture = combatLogDB.getLog(player.getUniqueId());
+		if (logFuture == null) {
+			return;
+		}
+		logFuture.thenAccept(log -> {
+			if (log != null) {
+				Messenger messenger = fluffy.getMessenger();
+				TranslationKey playerMessage = Translations.COMBAT_REJOINED_PLAYER;
+				TranslationKey broadCastMessage = Translations.COMBAT_REJOINED_BROADCAST;
 
-						PlaceholderMap placeholders = new PlaceholderMap();
-						placeholders.addAll(Placeholders.playerPlaceholders("player", player));
+				PlaceholderMap placeholders = new PlaceholderMap();
+				placeholders.addAll(Placeholders.playerPlaceholders("player", player));
 
-						NPCManager npcManager = fluffy.getNpcManager();
-						if (log.isKilled()) {
-							playerMessage = Translations.COMBAT_REJOINED_PLAYER_KILLED;
-							UUID killer = log.getKilledBy();
-							if (killer != null) {
-								placeholders.add("killer", Bukkit.getOfflinePlayer(killer).getName());
-							}
-
-							if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC) {
-								player.getInventory().clear();
-								player.setHealth(0);
-							}
-						} else {
-							Object npc = fluffy.getNpcManager().getCombatLogNPC(player.getUniqueId());
-							if (npc != null) {
-								playerMessage = Translations.COMBAT_REJOINED_PLAYER_NPC_ALIVE;
-
-								Location location = npcManager.getLocation(npc);
-								if (location == null){
-									return;
-								}
-
-								player.teleportAsync(location);
-								npcManager.clearNPC(npc);
-							}
-
+				NPCManager npcManager = fluffy.getNpcManager();
+				if (log.isKilled()) {
+					playerMessage = Translations.COMBAT_REJOINED_PLAYER_KILLED;
+					UUID killer = log.getKilledBy();
+					if (killer != null) {
+						OfflinePlayer killerOP = Bukkit.getOfflinePlayer(killer);
+						if (killerOP.getName() != null) {
+							placeholders.add("killer", killerOP.getName());
 						}
-
-						if (fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()) {
-							for (Player p : Bukkit.getOnlinePlayers()){
-								if (fluffy.getUserManager().getUser(p).isShowGlowingTagReLogged()) {
-									Aura.get().setGlowing(p, player, fluffy.getUserManager().getUser(p).getRejoinedGlowColor().orElse(VanillaGlowColor.WHITE));
-								}
-							}
-						}
-
-						messenger.broadcast(broadCastMessage, placeholders);
-						messenger.message(player, Delay.ofTicks(10), playerMessage, placeholders);
 					}
-				});
+
+					if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC) {
+						player.getInventory().clear();
+						player.setHealth(0);
+					}
+				} else {
+					Object npc = fluffy.getNpcManager().getCombatLogNPC(player.getUniqueId());
+					if (npc != null) {
+						playerMessage = Translations.COMBAT_REJOINED_PLAYER_NPC_ALIVE;
+
+						Location location = npcManager.getLocation(npc);
+						if (location == null) {
+							return;
+						}
+
+						player.teleportAsync(location);
+						npcManager.clearNPC(npc);
+					}
+				}
+
+				if (fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()) {
+					for (Player p : Bukkit.getOnlinePlayers()) {
+						CombatUser u = fluffy.getUserManager().getUser(p);
+						if (u != null && u.isShowGlowingTagReLogged()) {
+							Aura.get().setGlowing(p, player, u.getRejoinedGlowColor().orElse(VanillaGlowColor.WHITE));
+						}
+					}
+				}
+
+				messenger.broadcast(broadCastMessage, placeholders);
+				messenger.message(player, Delay.ofTicks(10), playerMessage, placeholders);
+			}
+		});
 	}
 
 	@EventHandler(priority = EventPriority.LOWEST)
@@ -105,17 +116,14 @@ public class QuitWhileInCombatListener implements Listener {
 			return;
 		}
 		Player player = event.getPlayer();
-		/*
-		 * Disable to deny p2w and abuse
-		if (player.hasPermission("fluffy.bypass.combat-log")) {
-			return;
-		}
-		 */
 		CombatManager cM = fluffy.getCombatManager();
 		UserManager uM = fluffy.getUserManager();
 		if (cM.hasTags(player)) {
 			Messenger messenger = fluffy.getMessenger();
 			CombatUser user = uM.getUser(event.getPlayer());
+			if (user == null) {
+				user = uM.createAndLoadASync(player);
+			}
 			CombatLogEvent logEvent = new CombatLogEvent(fluffy, player, cM.getTags(player));
 			if (logEvent.isCancelled()) {
 				return;
@@ -125,23 +133,25 @@ public class QuitWhileInCombatListener implements Listener {
 			messenger.broadcast(Translations.COMBAT_LOGGED_BROADCAST, placeholders);
 
 			ICombatLogDatabase combatLogDB = fluffy.getCombatLogDatabase();
-			combatLogDB.save(player.getUniqueId());
+			if (combatLogDB != null) {
+				combatLogDB.save(player.getUniqueId());
+			}
 
-			if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.NOTHING){
+			if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.NOTHING) {
 				return;
-			} else if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC){
+			} else if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC) {
 				NPCManager npcManager = fluffy.getNpcManager();
 				npcManager.spawnNPC(player.getLocation(), player);
 				return;
 			} else if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.KILL) {
 				boolean destroyed = false;
-				user.setting("logged", true);
-				while (true){
-					if (destroyed){
+				if (user != null) {
+					user.setting("logged", true);
+				}
+				while (true) {
+					if (destroyed) {
 						CombatTag latest = fluffy.getCombatManager().getLatest(player);
 						CombatUser opposite = latest != null ? latest.getOpposite(player) : null;
-
-						// Patch armors not dropping / being destroyed by the plugin
 
 						Player killer = null;
 						if (opposite != null && !(opposite instanceof BlockCombatUser) && !opposite.getUniqueId().equals(player.getUniqueId())) {
@@ -154,10 +164,10 @@ public class QuitWhileInCombatListener implements Listener {
 						player.setHealth(0);
 
 						fluffy.getCombatManager().getTags(player)
-								.forEach(tag->{
+								.forEach(tag -> {
 									tag.setVictimTicksLeft(-1);
 									tag.setAttackerTicksLeft(-1);
-									if (tag.getVictim().getUniqueId().equals(player.getUniqueId())){
+									if (tag.getVictim().getUniqueId().equals(player.getUniqueId())) {
 										tag.setDeadVictim(true);
 									} else {
 										tag.setDeadAttacker(true);
@@ -165,15 +175,15 @@ public class QuitWhileInCombatListener implements Listener {
 								});
 						break;
 					}
-					if (player.getInventory().getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING){
-						EntityResurrectEvent entityResurrectEvent = new EntityResurrectEvent(player , EquipmentSlot.HAND);
-						if (!entityResurrectEvent.callEvent()){
+					if (player.getInventory().getItemInMainHand().getType() == Material.TOTEM_OF_UNDYING) {
+						EntityResurrectEvent entityResurrectEvent = new EntityResurrectEvent(player, EquipmentSlot.HAND);
+						if (!entityResurrectEvent.callEvent()) {
 							break;
 						}
 						player.getInventory().setItemInMainHand(null);
 						continue;
-					} else if (player.getInventory().getItemInOffHand().getType()==Material.TOTEM_OF_UNDYING){
-						EntityResurrectEvent entityResurrectEvent = new EntityResurrectEvent(player , EquipmentSlot.OFF_HAND);
+					} else if (player.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING) {
+						EntityResurrectEvent entityResurrectEvent = new EntityResurrectEvent(player, EquipmentSlot.OFF_HAND);
 						if (!entityResurrectEvent.callEvent()) {
 							break;
 						}
@@ -198,7 +208,7 @@ public class QuitWhileInCombatListener implements Listener {
 		}
 
 		Player player = event.getEntity();
-		if (fluffy.getNpcManager().isNPC(player)){
+		if (fluffy.getNpcManager().isNPC(player)) {
 			return;
 		}
 
@@ -207,30 +217,38 @@ public class QuitWhileInCombatListener implements Listener {
 		}
 		UserManager uM = fluffy.getUserManager();
 		CombatUser user = uM.getUser(player);
-		assert user != null;
+		if (user == null) {
+			return;
+		}
 		Object property = user.get("logged");
 		if (property != null) {
 			if (property instanceof Boolean && (boolean) property) {
 				user.setting("logged", null);
 				World world = player.getWorld();
 				CombatConfig config = fluffy.getCombatConfig();
-				boolean keepInventory = config.getIsCombatLogKillKeepItem().toBooleanOrElseGet(()-> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
-				boolean keepExp = config.getIsCombatLogKillKeepExp().toBooleanOrElseGet(()-> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
+				boolean keepInventory = config.getIsCombatLogKillKeepItem().toBooleanOrElseGet(() -> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
+				boolean keepExp = config.getIsCombatLogKillKeepExp().toBooleanOrElseGet(() -> world.getGameRuleValue(GameRule.KEEP_INVENTORY));
 
 				event.setKeepLevel(keepExp);
 				event.setKeepInventory(keepInventory);
-				if (keepInventory){
+				if (keepInventory) {
 					event.getDrops().clear();
 				}
 
 				Account account = fluffy.getStatisticManager().get(player.getUniqueId());
+				if (account == null) {
+					account = new PlaceholderAccount(fluffy, player.getUniqueId());
+					fluffy.getStatisticManager().load(player);
+				}
 				account.increment(Statistics.STREAK_COMBAT_LOGS);
 				account.increment(Statistics.COMBAT_LOGS);
 				account.reset(Statistics.STREAK_KILLS);
 				account.reset(Statistics.STREAK_KILLS_TOTEM);
 				account.save();
 
-				fluffy.getCombatLogDatabase().update(event.getPlayer().getUniqueId(), null);
+				if (fluffy.getCombatLogDatabase() != null) {
+					fluffy.getCombatLogDatabase().update(event.getPlayer().getUniqueId(), null);
+				}
 			}
 		}
 	}

@@ -12,13 +12,20 @@ import org.bukkit.Color;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.util.Vector;
 
 import java.util.List;
 
 public class TextTranslationEffect extends AbstractTextEffect {
     private final TranslationKey key;
+
     public TextTranslationEffect(FluffyCombat plugin, String name, TranslationKey key, boolean seeThrough, boolean shadowed, Display.Billboard billboard, Color background, Animation animation) {
-        super(plugin, name, seeThrough, shadowed, billboard, background, animation);
+        this(plugin, name, key, seeThrough, shadowed, billboard, background, animation, 20L, 1.0f, new Vector(0, 0, 0), 0.0);
+    }
+
+    public TextTranslationEffect(FluffyCombat plugin, String name, TranslationKey key, boolean seeThrough, boolean shadowed, Display.Billboard billboard, Color background, Animation animation,
+                                 long duration, float scale, Vector offset, double randomSpread) {
+        super(plugin, name, seeThrough, shadowed, billboard, background, animation, duration, scale, offset, randomSpread);
         this.key = key;
     }
 

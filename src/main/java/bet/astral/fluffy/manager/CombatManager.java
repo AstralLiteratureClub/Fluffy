@@ -101,7 +101,7 @@ public final class CombatManager implements Manager {
                     }
 
                     CombatConfig config = main.getCombatConfig();
-                    List<String> deleteList = new ArrayList<>();
+                    Set<String> deleteSet = new LinkedHashSet<>();
                     List<String> nullList = new ArrayList<>();
                     Map<UUID, CombatTag> latest = new HashMap<>();
                     Map<String, List<CombatTag>> userTags = new HashMap<>();
@@ -121,7 +121,7 @@ public final class CombatManager implements Manager {
 
                             // Delete the tag if the ticks are done
                             if (tag.getVictimTicksLeft() < 0 || tag.getAttackerTicksLeft() < 0) {
-                                deleteList.add(key);
+                                deleteSet.add(key);
                                 combatEnded.put(tag, Quartet.immutable(tag.getVictim().getUniqueId(), tag.getVictimTicksLeft() < 0,
                                         tag.getAttacker() instanceof BlockCombatUser ? null : tag.getAttacker().getUniqueId(), tag.getAttackerTicksLeft() < 0));
                             } else {
@@ -157,46 +157,53 @@ public final class CombatManager implements Manager {
                                     if (!blockCombatUser.isAlive()) {
                                         tag.setAttackerTicksLeft(-1);
                                         tag.setVictimTicksLeft(-1);
-                                        deleteList.add(key);
+                                        deleteSet.add(key);
                                     }
                                 }
                             }
                         }
                     });
-                    deleteList.forEach(key -> {
+                    deleteSet.forEach(key -> {
                         CombatTag tag = tags.get(key);
+                        if (tag == null) return;
                         if (tag.getAttacker() instanceof BlockCombatUser blockCombatUser) {
                             OfflinePlayer victimOP = tag.getVictim().getPlayer();
-                            if (victimOP.isOnline()) {
-                                Player victim = (Player) victimOP;
-                                Block block = blockCombatUser.getBlock();
-                                removeGlow(main, victim, block);
+                            if (victimOP != null && victimOP.isOnline()) {
+                                Player victim = victimOP.getPlayer();
+                                if (victim != null) {
+                                    Block block = blockCombatUser.getBlock();
+                                    removeGlow(main, victim, block);
+                                }
                             }
                         } else {
                             OfflinePlayer victimOP = tag.getVictim().getPlayer();
                             OfflinePlayer attackerOP = tag.getAttacker().getPlayer();
-                            if (victimOP.isOnline() && attackerOP.isOnline()) {
-                                removeGlow(main, attackerOP.getPlayer(), victimOP.getPlayer());
-                                removeGlow(main, victimOP.getPlayer(), attackerOP.getPlayer());
+                            if (victimOP != null && attackerOP != null && victimOP.isOnline() && attackerOP.isOnline()) {
+                                Player victimP = victimOP.getPlayer();
+                                Player attackerP = attackerOP.getPlayer();
+                                if (victimP != null && attackerP != null) {
+                                    removeGlow(main, attackerP, victimP);
+                                    removeGlow(main, victimP, attackerP);
+                                }
                             }
                         }
                     });
                     nullList.forEach(tags::remove);
-                    deleteList.forEach(key -> {
-                        CombatTag tag = tags.get(key);
+                    deleteSet.forEach(key -> {
+                        CombatTag tag = tags.remove(key);
+                        if (tag == null) return;
                         CombatUser victim = tag.getVictim();
                         CombatUser attacker = tag.getAttacker();
-                        tags.remove(key);
-                        OfflinePlayer victimPlayer = victim.getPlayer();
+                        OfflinePlayer victimPlayer = victim != null ? victim.getPlayer() : null;
                         Set<String> keys = tags.keySet();
-                        if (victimPlayer.isOnline()) {
+                        if (victimPlayer != null && victimPlayer.isOnline()) {
                             if (keys.isEmpty() || keys.stream().noneMatch(id -> id.contains(victimPlayer.getUniqueId().toString()))) {
                                 main.getMessenger().message(victimPlayer, Translations.COMBAT_END);
                             }
                         }
-                        if (!(attacker instanceof BlockCombatUser)) {
+                        if (attacker != null && !(attacker instanceof BlockCombatUser)) {
                             OfflinePlayer attackerPlayer = attacker.getPlayer();
-                            if (attackerPlayer.isOnline()) {
+                            if (attackerPlayer != null && attackerPlayer.isOnline()) {
                                 if (keys.isEmpty() || keys.stream().noneMatch(id -> id.contains(attackerPlayer.getUniqueId().toString()))) {
                                     main.getMessenger().message(attackerPlayer, Translations.COMBAT_END);
                                 }
@@ -228,9 +235,10 @@ public final class CombatManager implements Manager {
                     });
 
                     latest.forEach((key, tag) -> {
+                        if (tag == null) return;
                         if (tag.getAttacker() instanceof BlockCombatUser blockCombatUser) {
                             OfflinePlayer victimOP = tag.getVictim().getPlayer();
-                            if (victimOP.isOnline()) {
+                            if (victimOP != null && victimOP.isOnline()) {
                                 Player victim = victimOP.getPlayer();
                                 if (victim != null) {
                                     makeGlow(main, victim, victim, tag);
@@ -239,27 +247,31 @@ public final class CombatManager implements Manager {
                         } else {
                             OfflinePlayer victimOP = tag.getVictim().getPlayer();
                             OfflinePlayer attackerOP = tag.getAttacker().getPlayer();
-                            if (config.isCombatGlow() && config.isCombatGlowLatest()
-                                    && victimOP.isOnline() && attackerOP.isOnline()) {
-                                makeGlow(main, Objects.requireNonNull(victimOP.getPlayer()), Objects.requireNonNull(attackerOP.getPlayer()), tag);
-                                if (!victimOP.equals(attackerOP)) {
-                                    makeGlow(main, attackerOP.getPlayer(), victimOP.getPlayer(), tag);
+                            if (victimOP != null && attackerOP != null) {
+                                Player victimP = victimOP.getPlayer();
+                                Player attackerP = attackerOP.getPlayer();
+                                if (config.isCombatGlow() && config.isCombatGlowLatest()
+                                        && victimP != null && attackerP != null) {
+                                    makeGlow(main, victimP, attackerOP, tag);
+                                    if (!victimOP.equals(attackerOP)) {
+                                        makeGlow(main, attackerP, victimOP, tag);
+                                    }
                                 }
-                            }
 
-                            if (victimOP.isOnline() && config.isCombatGlow()
-                                    && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
-                                List<CombatTag> tags = getTags(victimOP);
-                                for (CombatTag cTag : tags) {
-                                    makeGlow(main, (Player) victimOP, attackerOP, cTag);
+                                if (victimP != null && config.isCombatGlow()
+                                        && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
+                                    List<CombatTag> tags = getTags(victimOP);
+                                    for (CombatTag cTag : tags) {
+                                        makeGlow(main, victimP, attackerOP, cTag);
+                                    }
                                 }
-                            }
 
-                            if (attackerOP.isOnline() && config.isCombatGlow()
-                                    && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
-                                List<CombatTag> tags = getTags(attackerOP);
-                                for (CombatTag cTag : tags) {
-                                    makeGlow(main, (Player) attackerOP, victimOP, cTag);
+                                if (attackerP != null && config.isCombatGlow()
+                                        && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
+                                    List<CombatTag> tags = getTags(attackerOP);
+                                    for (CombatTag cTag : tags) {
+                                        makeGlow(main, attackerP, victimOP, cTag);
+                                    }
                                 }
                             }
                         }
@@ -274,23 +286,19 @@ public final class CombatManager implements Manager {
     }
 
     private void handleHookTag(CombatUser user, CombatUser secondUser) {
-        Player player = null;
-        Object second = null;
-        if (user instanceof BlockCombatUser) {
-            second = ((BlockCombatUser) user).getBlock();
-        } else if (user instanceof Player) {
-            player = (Player) user;
-        }
-        if (second instanceof BlockCombatUser) {
-            second = ((BlockCombatUser) second).getBlock();
-        } else {
-            second = (Player) second;
+        OfflinePlayer op = user != null ? user.getPlayer() : null;
+        Player player = op != null ? op.getPlayer() : null;
+        if (player == null) {
+            return;
         }
 
-        if (second instanceof Block) {
-            main.getHookManager().onCombatEnd(player, (Block) secondUser);
-        } else {
-            main.getHookManager().onCombatEnd(player, (OfflinePlayer) second);
+        if (secondUser instanceof BlockCombatUser blockUser) {
+            main.getHookManager().onCombatEnd(player, blockUser.getBlock());
+        } else if (secondUser != null) {
+            OfflinePlayer secondOp = secondUser.getPlayer();
+            if (secondOp != null) {
+                main.getHookManager().onCombatEnd(player, secondOp);
+            }
         }
     }
 
@@ -590,7 +598,7 @@ public final class CombatManager implements Manager {
         List<String> keys = tags.keySet().stream().filter(key -> key.contains(player.toString())).toList();
         for (String key : keys) {
             CombatTag tag = this.tags.get(key);
-            if (isActive(tag, player)) {
+            if (tag != null && isActive(tag, player)) {
                 return true;
             }
         }
@@ -604,10 +612,11 @@ public final class CombatManager implements Manager {
      * @return found tags
      */
     public synchronized boolean hasTags(OfflinePlayer player) {
+        if (player == null) return false;
         List<String> keys = tags.keySet().stream().filter(key -> key.contains(player.getUniqueId().toString())).toList();
         for (String key : keys) {
             CombatTag tag = this.tags.get(key);
-            if (isActive(tag, player)) {
+            if (tag != null && isActive(tag, player)) {
                 return true;
             }
         }
@@ -615,10 +624,11 @@ public final class CombatManager implements Manager {
     }
 
     public synchronized boolean hasTags(BlockCombatUser user) {
+        if (user == null) return false;
         List<String> keys = tags.keySet().stream().filter(key -> key.contains(String.valueOf(user.hashCode()))).toList();
         for (String key : keys) {
-            BlockCombatTag tag = (BlockCombatTag) this.tags.get(key);
-            if (isActive(tag, user)) {
+            CombatTag tag = this.tags.get(key);
+            if (tag instanceof BlockCombatTag blockCombatTag && isActive(blockCombatTag, user)) {
                 return true;
             }
         }

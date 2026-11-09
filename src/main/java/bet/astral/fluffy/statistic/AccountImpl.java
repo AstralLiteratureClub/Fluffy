@@ -5,16 +5,16 @@ import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Getter
 public class AccountImpl implements Account {
 	private final UUID uniqueId;
 	private final FluffyCombat fluffyCombat;
-	private final Map<Statistic, Integer> statistics = new HashMap<>();
+	private final Map<Statistic, Integer> statistics = new ConcurrentHashMap<>();
 
 	public AccountImpl(FluffyCombat fluffyCombat, UUID uniqueId) {
 		this.fluffyCombat = fluffyCombat;
@@ -118,7 +118,7 @@ public class AccountImpl implements Account {
 	@Override
 	public CompletableFuture<Void> delete(@NotNull Statistic statistic) {
 		if (statistic.canOnlyIncrement()) {
-			return new CompletableFuture<>();
+			return CompletableFuture.completedFuture(null);
 		}
 		statistics.remove(statistic);
 		return save();
@@ -126,6 +126,9 @@ public class AccountImpl implements Account {
 
 	@Override
 	public CompletableFuture<Void> save() {
+		if (fluffyCombat == null || fluffyCombat.getStatisticsDatabase() == null) {
+			return CompletableFuture.completedFuture(null);
+		}
 		return fluffyCombat.getStatisticsDatabase().save(this);
 	}
 

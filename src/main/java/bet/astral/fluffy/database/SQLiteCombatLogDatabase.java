@@ -25,7 +25,12 @@ public class SQLiteCombatLogDatabase extends Connect implements ICombatLogDataba
         }
 
         try {
-            return DriverManager.getConnection("jdbc:sqlite:" + file);
+            Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file);
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("PRAGMA journal_mode=WAL;");
+                statement.execute("PRAGMA busy_timeout=5000;");
+            }
+            return connection;
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

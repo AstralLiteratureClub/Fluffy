@@ -79,8 +79,10 @@ public class CitizensNPCManager extends NPCManager implements Listener {
         if (citizensHook.main().getHookManager().getHook("sentinel") == null){
             npc.addRunnable(()-> {
                 Location loc = npc.getStoredLocation();
+                if (loc == null || loc.getWorld() == null) return;
                 EntityTarget target = npc.getNavigator().getEntityTarget();
-                if (target == null || target.getTarget().isDead() || target.getTarget().getLocation().distanceSquared(loc)>20){
+                if (target == null || target.getTarget() == null || target.getTarget().isDead() ||
+                        (target.getTarget().getWorld() == loc.getWorld() && target.getTarget().getLocation().distanceSquared(loc)>20)){
                     List<LivingEntity> nearestEntities = new ArrayList<>(loc.getNearbyLivingEntities(10));
                     nearestEntities.sort(Comparator.comparingDouble(entity -> loc.distanceSquared(entity.getLocation())));
                 }
@@ -98,8 +100,9 @@ public class CitizensNPCManager extends NPCManager implements Listener {
 
         npc.spawn(location);
         Entity entity = npc.getEntity();
-        LivingEntity livingEntity = (LivingEntity) entity;
-        livingEntity.setInvulnerable(false);
+        if (entity instanceof LivingEntity livingEntity) {
+            livingEntity.setInvulnerable(false);
+        }
 
         combatLogNPCs.put(whoToClone.getUniqueId(), npc.getUniqueId());
         return npc.getUniqueId();
@@ -166,7 +169,14 @@ public class CitizensNPCManager extends NPCManager implements Listener {
 
     @Override
     public UUID getUniqueId(Object object) {
-        return object instanceof Entity entity ? entity.getUniqueId() : null;
+        if (object instanceof Entity entity) {
+            return entity.getUniqueId();
+        } else if (object instanceof NPC npc) {
+            return npc.getUniqueId();
+        } else if (object instanceof NPCHolder holder && holder.getNPC() != null) {
+            return holder.getNPC().getUniqueId();
+        }
+        return null;
     }
 
     @Override
@@ -175,17 +185,17 @@ public class CitizensNPCManager extends NPCManager implements Listener {
         if (id == null){
             return false;
         }
-        return combatLogNPCs.containsValue(getUniqueId(object));
+        return combatLogNPCs.containsValue(id);
     }
 
     @Override
     public void clearNPC(Object obj) {
         if (isNPC(obj)){
-            NPC player = (NPC) obj;
-            NPC npc = getNPC(player.getUniqueId());
-            assert npc != null;
-            npc.despawn(DespawnReason.REMOVAL);
-            npc.destroy();
+            NPC npc = obj instanceof NPC n ? n : obj instanceof NPCHolder holder ? holder.getNPC() : null;
+            if (npc != null) {
+                npc.despawn(DespawnReason.REMOVAL);
+                npc.destroy();
+            }
             return;
         }
 
@@ -208,8 +218,12 @@ public class CitizensNPCManager extends NPCManager implements Listener {
     @Nullable
     public OfflinePlayer getOwnerFromNPC(Object object) {
         if (isFluffyNPC(object)){
-            FluffyTrait trait = ((NPC)object).getTraitNullable(FluffyTrait.class);
-            if (trait == null){
+            NPC realNpc = object instanceof NPC npc ? npc : object instanceof NPCHolder holder ? holder.getNPC() : null;
+            if (realNpc == null) {
+                return null;
+            }
+            FluffyTrait trait = realNpc.getTraitNullable(FluffyTrait.class);
+            if (trait == null || trait.getCombatLogUser() == null){
                 return null;
             }
 

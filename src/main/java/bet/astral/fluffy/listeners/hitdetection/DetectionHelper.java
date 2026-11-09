@@ -233,10 +233,17 @@ public final class DetectionHelper implements Listener {
      * @param chunk chunk to clear
      */
     public static void clearIncorrectBlockData(Chunk chunk) {
-        List<Block> remove = new ArrayList<>();
-        if (blockOwners.get(chunk) != null) {
-            for (Location location : blockOwners.get(chunk).keySet()) {
-                Material ownedMaterial = blockOwners.get(chunk).get(location).getSecond();
+        List<Location> remove = new ArrayList<>();
+        Map<Location, Pair<UUID, Material>> chunkOwners = blockOwners.get(chunk);
+        if (chunkOwners != null) {
+            for (Map.Entry<Location, Pair<UUID, Material>> entry : chunkOwners.entrySet()) {
+                Location location = entry.getKey();
+                Pair<UUID, Material> pair = entry.getValue();
+                if (location == null || pair == null || pair.getSecond() == null) {
+                    remove.add(location);
+                    continue;
+                }
+                Material ownedMaterial = pair.getSecond();
                 Material materialBlock = location.getBlock().getType();
                 if (ownedMaterial != materialBlock) {
 
@@ -248,12 +255,14 @@ public final class DetectionHelper implements Listener {
                         continue;
                     }
 
-                    remove.add(location.getBlock());
+                    remove.add(location);
                 }
             }
         }
-        for (Block block : remove) {
-            blockOwners.get(block.getChunk()).remove(block.getLocation());
+        if (chunkOwners != null) {
+            for (Location location : remove) {
+                chunkOwners.remove(location);
+            }
         }
     }
 
@@ -284,8 +293,8 @@ public final class DetectionHelper implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    private void blockBreak(@NotNull BlockBreakEvent event) {
-        DetectionHelper.clearBlockData(event.getBlock().getChunk(), event.getPlayer().getLocation());
+    public void blockBreak(@NotNull BlockBreakEvent event) {
+        DetectionHelper.clearBlockData(event.getBlock().getChunk(), event.getBlock().getLocation());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

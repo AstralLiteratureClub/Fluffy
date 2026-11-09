@@ -67,36 +67,38 @@ public class BeginCombatListener implements Listener {
 		handle(victim, attacker, combatCause, damageBlock, itemStack, false, damageDealt);
 	}
 
-	public static boolean cannotEnterCombat(Player player){
+	public static boolean cannotEnterCombat(Player player) {
+		if (player == null) {
+			return true;
+		}
 		FluffyCombat fluffyCombat = FluffyCombat.getPlugin(FluffyCombat.class);
 
-		if (!fluffyCombat.getNpcManager().isFluffyNPC(player)){
-			return false;
+		// If player is an NPC but not a fluffy combat logger NPC, they cannot enter combat
+		if (fluffyCombat.getNpcManager().isNPC(player) && !fluffyCombat.getNpcManager().isFluffyNPC(player)) {
+			return true;
 		}
 
 		// Make sure regions protect the players
-		if (fluffyCombat.getRegionManager().isWithinNoCombatRegion(player.getLocation())){
-			return false;
+		if (fluffyCombat.getRegionManager().isWithinNoCombatRegion(player.getLocation())) {
+			return true;
 		}
 
 		return !fluffyCombat.getRegionManager().canEnterCombat(player, player.getLocation());
 	}
 
 	public static void handle(Player victim, OfflinePlayer attacker, CombatCause combatCause, Block damageBlock, ItemStack itemStack, boolean fireTicks, double damageDealt) {
-		if (FluffyCombat.emergencyStop){
+		if (FluffyCombat.emergencyStop) {
+			return;
+		}
+		if (victim == null || attacker == null) {
 			return;
 		}
 
-		if (victim.getUniqueId() == attacker.getUniqueId() && !FluffyCombat.debug) {
+		if (victim.getUniqueId().equals(attacker.getUniqueId()) && !FluffyCombat.debug) {
 			return;
 		}
-		/*
-		if (victim.isDead()){
-			return;
-		}
-		 */
 
-		if (cannotEnterCombat(victim)){
+		if (cannotEnterCombat(victim)) {
 			return;
 		}
 
@@ -107,8 +109,8 @@ public class BeginCombatListener implements Listener {
 		if (!cM.hasTags(victim) && !fluffy.getNpcManager().isNPC(victim)) {
 			mm.message(victim, Translations.COMBAT_ENTER_VICTIM, placeholders);
 		}
-		if (!cM.hasTags(attacker)  && !fluffy.getNpcManager().isNPC(attacker)) {
-			if (attacker.isOnline()){
+		if (!cM.hasTags(attacker) && !fluffy.getNpcManager().isNPC(attacker)) {
+			if (attacker.isOnline()) {
 				mm.message(attacker, Translations.COMBAT_ENTER_ATTACKER, placeholders);
 			}
 		}
@@ -116,15 +118,19 @@ public class BeginCombatListener implements Listener {
 		CombatTag tag = cM.getTag(victim, attacker);
 		if (tag == null) {
 			tag = fluffy.getCombatManager().create(victim, attacker);
-			CombatEnterEvent enterEvent = new CombatEnterEvent(fluffy, tag);
-			enterEvent.callEvent();
-			// Allow hooks to see updated combat status
-			fluffy.getHookManager().onCombatBegin(victim, attacker);
+			if (tag != null) {
+				CombatEnterEvent enterEvent = new CombatEnterEvent(fluffy, tag);
+				enterEvent.callEvent();
+				fluffy.getHookManager().onCombatBegin(victim, attacker);
+			}
 		} else {
 			fluffy.getHookManager().onCombatUpdate(victim, attacker);
 		}
 
-		// Set damage dealt
+		if (tag == null) {
+			return;
+		}
+
 		tag.setDamageDealt(attacker, tag.getDamageDealt(attacker) + damageDealt);
 
 		if (victim.getUniqueId().equals(tag.getVictim().getUniqueId())) {
@@ -133,16 +139,18 @@ public class BeginCombatListener implements Listener {
 			tag.setAttackerCombatCause(combatCause);
 		}
 		tag.resetTicks();
-		if (attacker.getUniqueId() == tag.getAttacker().getUniqueId()) {
+		if (attacker.getUniqueId().equals(tag.getAttacker().getUniqueId())) {
 			tag.setAttackerWeapon(itemStack);
 		} else {
 			tag.setVictimWeapon(itemStack);
 		}
 		if (combatCause == CombatCause.FIRE || combatCause == CombatCause.LAVA) {
 			CombatUser user = tag.getUser(victim);
-			user.setLastFireDamage(attacker.getUniqueId());
-			if (damageBlock != null){
-				if (victim.getUniqueId() == tag.getVictim().getUniqueId()) {
+			if (user != null) {
+				user.setLastFireDamage(attacker.getUniqueId());
+			}
+			if (damageBlock != null) {
+				if (victim.getUniqueId().equals(tag.getVictim().getUniqueId())) {
 					tag.setLastVictimBlockDamage(damageBlock);
 				} else {
 					tag.setLastAttackerBlockDamage(damageBlock);
@@ -151,12 +159,15 @@ public class BeginCombatListener implements Listener {
 		} else if (itemStack != null && (itemStack.containsEnchantment(Enchantment.FIRE_ASPECT) && combatCause == CombatCause.MELEE
 				|| itemStack.getType() == Material.BOW && itemStack.containsEnchantment(Enchantment.FLAME))) {
 			CombatUser user = tag.getUser(victim);
-			user.setLastFireDamage(attacker.getUniqueId());
+			if (user != null) {
+				user.setLastFireDamage(attacker.getUniqueId());
+			}
 		} else if (fireTicks) {
 			CombatUser user = tag.getUser(victim);
-			user.setLastFireDamage(attacker.getUniqueId());
+			if (user != null) {
+				user.setLastFireDamage(attacker.getUniqueId());
+			}
 		}
-
 	}
 
 	public static void handle(Player victim, Block attacker, CombatCause combatCause) {
@@ -164,14 +175,17 @@ public class BeginCombatListener implements Listener {
 	}
 
 	public static void handle(Player victim, Block attacker, CombatCause combatCause, @Nullable ItemStack itemStack) {
-		if (FluffyCombat.emergencyStop){
+		if (FluffyCombat.emergencyStop) {
+			return;
+		}
+		if (victim == null || attacker == null) {
 			return;
 		}
 
-		if (victim.isDead()){
+		if (victim.isDead()) {
 			return;
 		}
-		if (!cannotEnterCombat(victim)){
+		if (cannotEnterCombat(victim)) {
 			return;
 		}
 
@@ -183,7 +197,9 @@ public class BeginCombatListener implements Listener {
 			blockUserManager.create(attacker);
 		}
 		BlockCombatUser blockUser = blockUserManager.getUser(attacker.getLocation());
-		handle(victim, blockUser, combatCause, itemStack);
+		if (blockUser != null) {
+			handle(victim, blockUser, combatCause, itemStack);
+		}
 	}
 
 	public static void handle(Player victim, BlockCombatUser attacker, CombatCause combatCause) {
@@ -191,14 +207,17 @@ public class BeginCombatListener implements Listener {
 	}
 
 	public static void handle(Player victim, BlockCombatUser attacker, CombatCause combatCause, @Nullable ItemStack itemStack) {
-		if (FluffyCombat.emergencyStop){
+		if (FluffyCombat.emergencyStop) {
+			return;
+		}
+		if (victim == null || attacker == null) {
 			return;
 		}
 
-		if (victim.isDead()){
+		if (victim.isDead()) {
 			return;
 		}
-		if (!cannotEnterCombat(victim)){
+		if (cannotEnterCombat(victim)) {
 			return;
 		}
 
@@ -215,14 +234,15 @@ public class BeginCombatListener implements Listener {
 			tag = fluffy.getCombatManager().create(victim, attacker);
 		}
 
-		tag.setLastVictimBlockDamage(attacker.getBlock());
+		if (tag != null) {
+			tag.setLastVictimBlockDamage(attacker.getBlock());
+			tag.setVictimCombatCause(combatCause);
+			tag.resetTicks();
+			CombatEnterEvent enterEvent = new CombatEnterEvent(fluffy, tag);
+			enterEvent.callEvent();
 
-		tag.setVictimCombatCause(combatCause);
-		tag.resetTicks();
-		CombatEnterEvent enterEvent = new CombatEnterEvent(fluffy, tag);
-		enterEvent.callEvent();
-
-		fluffy.getHookManager().onCombatBegin(victim, attacker.getBlock());
+			fluffy.getHookManager().onCombatBegin(victim, attacker.getBlock());
+		}
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -247,7 +267,7 @@ public class BeginCombatListener implements Listener {
 			}
 		} else if (event.getCause() == LAVA) {
 			Block block = DetectionHelper.findNearestOwnedBlock(player, Material.LAVA);
-			if (block == null){
+			if (block == null) {
 				return;
 			}
 			UUID owner = DetectionHelper.getBlockOwner(block);
@@ -259,7 +279,6 @@ public class BeginCombatListener implements Listener {
 			handle(player, offlinePlayer, block, CombatCause.FIRE, event.getFinalDamage());
 		}
 	}
-
 
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	private void onEntityDamage(EntityDamageByEntityEvent event) {
@@ -279,7 +298,6 @@ public class BeginCombatListener implements Listener {
 				return;
 			}
 		}
-		// Ignore so we can handle in custom potion effect check
 		if (isAny(event.getCause(), MAGIC, WITHER, POISON)) {
 			return;
 		}
@@ -289,19 +307,18 @@ public class BeginCombatListener implements Listener {
 				return;
 			}
 			if (event.getDamager() instanceof Projectile projectile) {
-				if (projectile.getShooter() != null && projectile.getShooter() instanceof Player player) {
+				if (projectile.getShooter() instanceof Player shooterPlayer) {
 					byte[] bytes = projectile.getPersistentDataContainer().get(PROJECTILE_ITEM_KEY, BYTE_ARRAY);
 					ItemStack itemStack = null;
 					if (bytes != null) {
 						itemStack = ItemStack.deserializeBytes(bytes);
 					}
 
-
 					if (projectile instanceof Arrow arrow) {
-						handle(victim, player, CombatCause.PROJECTILE, null, itemStack, arrow.getFireTicks() > 0, event.getFinalDamage());
+						handle(victim, shooterPlayer, CombatCause.PROJECTILE, null, itemStack, arrow.getFireTicks() > 0, event.getFinalDamage());
 						return;
 					}
-					handle(victim, player, null, CombatCause.PROJECTILE, itemStack, event.getFinalDamage());
+					handle(victim, shooterPlayer, null, CombatCause.PROJECTILE, itemStack, event.getFinalDamage());
 					return;
 				} else {
 					return;
@@ -323,10 +340,10 @@ public class BeginCombatListener implements Listener {
 			// todo Add support for projectiles (dispenser)
 		} else if (source instanceof LivingEntity entity && entity.getEquipment() != null) {
 			ItemStack itemStack = entity.getEquipment().getItemInMainHand();
-			if (itemStack.isEmpty()){
+			if (itemStack.isEmpty()) {
 				return;
 			}
 			projectile.getPersistentDataContainer().set(PROJECTILE_ITEM_KEY, BYTE_ARRAY, itemStack.serializeAsBytes());
- 		}
+		}
 	}
 }

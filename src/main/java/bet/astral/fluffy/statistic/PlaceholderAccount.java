@@ -4,12 +4,16 @@ import bet.astral.fluffy.FluffyCombat;
 
 import java.util.UUID;
 
-public class PlaceholderAccount extends AccountImpl{
+public class PlaceholderAccount extends AccountImpl {
     public PlaceholderAccount(FluffyCombat fluffyCombat, UUID uniqueId) {
         super(fluffyCombat, uniqueId);
     }
-    public void apply(Account account){
-        for (Statistic statistic : getAllStatistics().keySet()){
+
+    public void apply(Account account) {
+        if (account == null) {
+            return;
+        }
+        for (Statistic statistic : getAllStatistics().keySet()) {
             account.add(statistic, getStatistic(statistic));
         }
     }

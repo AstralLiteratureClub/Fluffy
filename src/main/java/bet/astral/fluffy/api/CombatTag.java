@@ -134,9 +134,12 @@ public class CombatTag {
 	 * @return true if dead after tag
 	 */
 	public boolean isActive(UUID playerId) {
-		if (victim.getUniqueId().equals(playerId)){
+		if (playerId == null) {
+			return false;
+		}
+		if (victim != null && playerId.equals(victim.getUniqueId())){
 			return !isDeadVictim;
-		} else if (attacker.getUniqueId().equals(playerId)){
+		} else if (attacker != null && playerId.equals(attacker.getUniqueId())){
 			return !isDeadAttacker;
 		}
 		return false;
@@ -147,18 +150,36 @@ public class CombatTag {
 	 * @return true if dead after tag
 	 */
 	public boolean isActive(Player player) {
+		if (player == null) {
+			return false;
+		}
 		return isActive(player.getUniqueId());
 	}
 
 	public CombatUser getUser(Player player) {
-		return player.getUniqueId().equals(this.victim.getUniqueId()) ? this.victim : attacker;
+		if (player == null) {
+			return null;
+		}
+		if (victim != null && player.getUniqueId().equals(this.victim.getUniqueId())) {
+			return this.victim;
+		}
+		return attacker;
 	}
 
 	public double getDamageDealt(OfflinePlayer player){
-		return player.getUniqueId().equals(this.victim.getUniqueId()) ? this.victimDamageDealt : this.attackerDamageDealt;
+		if (player == null) {
+			return 0.0;
+		}
+		if (victim != null && player.getUniqueId().equals(this.victim.getUniqueId())) {
+			return this.victimDamageDealt;
+		}
+		return this.attackerDamageDealt;
 	}
 	public void setDamageDealt(OfflinePlayer player, double amount){
-		if (player.getUniqueId().equals(this.victim.getUniqueId())){
+		if (player == null) {
+			return;
+		}
+		if (victim != null && player.getUniqueId().equals(this.victim.getUniqueId())){
 			this.victimDamageDealt = amount;
 		} else {
 			this.attackerDamageDealt = amount;
@@ -166,17 +187,23 @@ public class CombatTag {
 	}
 
 	public CombatUser getOpposite(@NotNull Player player){
-		return player.getUniqueId().equals(this.victim.getUniqueId()) ? this.attacker : victim;
+		if (victim != null && player.getUniqueId().equals(this.victim.getUniqueId())) {
+			return this.attacker;
+		}
+		return victim;
 	}
 	public CombatUser getOpposite(@NotNull UUID uniqueId){
-		return uniqueId.equals(this.victim.getUniqueId()) ? this.attacker : victim;
+		if (victim != null && uniqueId.equals(this.victim.getUniqueId())) {
+			return this.attacker;
+		}
+		return victim;
 	}
 
 	public void resetTicks(UUID uniqueId){
 		if (victim == attacker){
 			this.attackerTicksLeft = CombatTag.ticks;
 			this.victimTicksLeft = CombatTag.ticks;
-		} else if (victim.getUniqueId()==uniqueId){
+		} else if (uniqueId != null && victim != null && uniqueId.equals(victim.getUniqueId())){
 			this.victimTicksLeft = CombatTag.ticks;
 		} else {
 			this.attackerTicksLeft = CombatTag.ticks;

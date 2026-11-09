@@ -21,8 +21,14 @@ public class RegionWallListener implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
         player.getScheduler().runAtFixedRate(fluffy, t->{
-            if (fluffy.getCombatManager().hasTags(player)) {
-                fluffy.getRegionManager().checkAndReplaceBarrier(player);
+            if (!player.isOnline()) {
+                t.cancel();
+                return;
+            }
+            if (fluffy.getCombatManager() != null && fluffy.getCombatManager().hasTags(player)) {
+                if (fluffy.getRegionManager() != null) {
+                    fluffy.getRegionManager().checkAndReplaceBarrier(player);
+                }
             }
         }, null, 5, 10);
     }
@@ -30,12 +36,17 @@ public class RegionWallListener implements Listener {
     @EventHandler
     public void onEnd(PlayerCombatFullEndEvent event) {
         OfflinePlayer oPlayer = event.player();
-        if (fluffy.getNpcManager().isNPC(oPlayer)){
+        if (oPlayer == null) {
+            return;
+        }
+        if (fluffy.getNpcManager() != null && fluffy.getNpcManager().isNPC(oPlayer)){
             return;
         }
 
         if (oPlayer instanceof Player player){
-            fluffy.getRegionManager().clearOldLocations(player, Set.of());
+            if (fluffy.getRegionManager() != null) {
+                fluffy.getRegionManager().clearOldLocations(player, Set.of());
+            }
         }
     }
 }

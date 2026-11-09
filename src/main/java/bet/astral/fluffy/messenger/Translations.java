@@ -79,12 +79,24 @@ public class Translations {
 	public static final Translation DEATH_EFFECT_MENU_RETURN = new Translation("death-effect.menu.button.return").add(ComponentType.CHAT, text("<red>Return"));
 	public static final Translation DEATH_EFFECT_MENU_CLOSE = new Translation("death-effect.menu.button.close").add(ComponentType.CHAT, text("<red>Close"));
 
+	public static final Translation ARROW_TRAIL_CHOSEN = new Translation("arrow-trail.chosen").add(ComponentType.CHAT, text("<yellow>You chose arrow trail: %effect%"));
+	public static final Translation ARROW_TRAIL_MENU_TITLE = new Translation("arrow-trail.menu.title").add(ComponentType.CHAT, text("Arrow Trails"));
+	public static final Translation ARROW_TRAIL_MENU_RETURN = new Translation("arrow-trail.menu.button.return").add(ComponentType.CHAT, text("<red>Return"));
+	public static final Translation ARROW_TRAIL_MENU_CLOSE = new Translation("arrow-trail.menu.button.close").add(ComponentType.CHAT, text("<red>Close"));
+
+	public static final Translation COSMETIC_MENU_UNEQUIP = new Translation("cosmetics.menu.button.unequip").add(ComponentType.CHAT, text("<yellow>Unequip"));
+	public static final Translation COSMETIC_MENU_UNEQUIP_DESCRIPTION = new Translation("cosmetics.menu.button.unequip.description").add(ComponentType.CHAT, text("<gray>Removes your currently selected cosmetic."));
+	public static final Translation COSMETIC_UNEQUIPPED = new Translation("cosmetics.unequipped").add(ComponentType.CHAT, text("<yellow>Your cosmetic has been unequipped."));
+	public static final Translation COSMETIC_NO_PERMISSION = new Translation("cosmetics.no-permission").add(ComponentType.CHAT, text("<red>You have not unlocked %effect%<red>!"));
+	public static final Translation COSMETIC_SELECTED_LORE = new Translation("cosmetics.menu.selected").add(ComponentType.CHAT, text("<green>✔ Selected"));
+
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR_NAME = new Translation("hit-effect.effect.damage-indicator.name").add(ComponentType.CHAT, text("<red>Damage indicator"));
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR_DESCRIPTION = new Translation("hit-effect.effect.damage-indicator.description").add(ComponentType.CHAT, text("<yellow>Hit effect: <red>-N ❤"));
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR = new Translation("hit-effect.effect.damage-indicator").add(ComponentType.CHAT, text("<red>-%damage% ❤"));
 
 	public static final Translation COMMAND_DEATH_EFFECTS_DESCRIPTION = new Translation("commands.death-effects.description").add(ComponentType.CHAT, text("Opens the death effects cosmetic menu."));
 	public static final Translation COMMAND_HIT_EFFECTS_DESCRIPTION = new Translation("commands.hit-effects.description").add(ComponentType.CHAT, text("Opens the hit effects cosmetic menu."));
+	public static final Translation COMMAND_ARROW_TRAILS_DESCRIPTION = new Translation("commands.arrow-trails.description").add(ComponentType.CHAT, text("Opens the arrow trails cosmetic menu."));
 	public static final Translation COMMAND_SPAWN_NPC_DESCRIPTION = new Translation("commands.spawn-npc.description").add(ComponentType.CHAT, text("Spawns a combat logger test NPC for the player."));
 	public static final Translation COMMAND_NPC_SPAWNED = new Translation("commands.spawn-npc.spawned").add(ComponentType.CHAT, text("<green>Spawned combat NPC for <white>%player%<green>."));
 	public static final Translation COMMAND_CONFIG_RELOAD_DESCRIPTION = new Translation("commands.config.reload.description").add(ComponentType.CHAT, text("Reloads the configuration."));

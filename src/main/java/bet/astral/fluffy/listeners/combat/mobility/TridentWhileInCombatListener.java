@@ -19,18 +19,20 @@ public class TridentWhileInCombatListener implements Listener {
 
 	@EventHandler
 	private void onPlayerRiptide(PlayerRiptideEvent e) {
-		CombatManager combatManager =  fluffy.getCombatManager();
-		Player player = e.getPlayer();
-		if (fluffy.getCombatConfig().isTridentBoostAllowed()){
+		if (fluffy.getCombatConfig() == null || fluffy.getCombatConfig().isTridentBoostAllowed()){
 			return;
 		}
-		if (combatManager.hasTags(e.getPlayer())) {
-			Location location = e.getPlayer().getLocation();
+		CombatManager combatManager = fluffy.getCombatManager();
+		Player player = e.getPlayer();
+		if (combatManager != null && combatManager.hasTags(player)) {
+			Location location = player.getLocation();
 			Vector vel = player.getVelocity();
-			Bukkit.getScheduler().scheduleSyncDelayedTask(fluffy, () -> {
-				player.setVelocity(vel);
-				player.teleportAsync(location);
-			}, 1L);
+			player.getScheduler().runDelayed(fluffy, (task) -> {
+				if (player.isOnline()) {
+					player.setVelocity(vel);
+					player.teleportAsync(location);
+				}
+			}, null, 1L);
 			fluffy.getMessenger().message(player, Translations.COMBAT_CANNOT_USE_TRIDENT_RIPTIDE);
 		}
 	}

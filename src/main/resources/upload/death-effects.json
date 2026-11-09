@@ -1,9 +1,19 @@
 {
-  "death-effect.total-damage-dealt": "<red>%attacker% <yellow>dealt total damage of <red>%total-damage-dealt%",
+  "death-effect.total-damage-dealt": "<red>%attacker% <yellow>dealt total damage of <red>%total-damage%",
   "death-effects.total-damage-dealt.name": "<light_purple>Total Damage Dealt",
-  "death-effects.total-damage-dealt.description": "<gray>Shows total damage dealt above corpse",
-  "death-effects.bleed.name": "<red>Bleed",
-  "death-effects.bleed.description": "<gray>Spawns blood particles upon death",
+  "death-effects.total-damage-dealt.description": "<gray>Displays total damage dealt floating above the defeated foe",
+  "death-effects.blood-fountain.name": "<red>Blood Fountain",
+  "death-effects.blood-fountain.description": "<gray>A violent eruption of blood spraying from the corpse",
+  "death-effects.soul-ascension.name": "<aqua>Soul Ascension",
+  "death-effects.soul-ascension.description": "<gray>Spirits and soul fire rising towards the heavens",
+  "death-effects.totem-burst.name": "<yellow>Totem Burst",
+  "death-effects.totem-burst.description": "<gray>A grand explosion of golden totem particles",
+  "death-effects.cremation.name": "<gold>Cremation",
+  "death-effects.cremation.description": "<gray>Consumes the fallen player in an intense blaze of fire and smoke",
+  "death-effects.void-collapse.name": "<dark_purple>Void Collapse",
+  "death-effects.void-collapse.description": "<gray>A gravitational void anomaly that implodes into dark particles",
+  "death-effects.lightning-flash.name": "<white>Lightning Storm",
+  "death-effects.lightning-flash.description": "<gray>Crackling electric discharge engulfing the defeat site",
   "effects": [
     {
       "name": "total-damage-dealt",
@@ -11,24 +21,160 @@
       "action": [
         {
           "type": "translation",
-          "translation": "death-effect.total-damage-dealt"
+          "translation": "death-effect.total-damage-dealt",
+          "animation": "FLOAT_UP",
+          "duration": 40,
+          "scale": 1.2,
+          "billboard": "CENTER",
+          "shadowed": true,
+          "offset-y": 1.2
         }
       ]
     },
     {
-      "name": "bleed",
-      "material": "minecraft:beetroot",
+      "name": "blood-fountain",
+      "material": "minecraft:redstone_block",
       "action": [
         {
           "type": "particle",
-          "particle": "minecraft:dust_pillar",
+          "particle": "minecraft:block",
           "data": "minecraft:redstone_block",
-          "extra": 1,
-          "amount": 5,
+          "amount": 40,
+          "spread": 0.4,
+          "extra": 0.25,
+          "offset-y": 0.5
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:dust_color_transition",
+          "data": "#B22222,#8B0000,1.5",
+          "amount": 25,
           "spread": 0.5,
-          "x": 0,
-          "y": 0,
-          "z": 0
+          "extra": 0.1,
+          "offset-y": 0.8
+        }
+      ]
+    },
+    {
+      "name": "soul-ascension",
+      "material": "minecraft:soul_sand",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:soul",
+          "shape": "PILLAR",
+          "height": 2.5,
+          "points": 15,
+          "amount": 2,
+          "spread": 0.1,
+          "extra": 0.05
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:soul_fire_flame",
+          "amount": 20,
+          "spread": 0.3,
+          "extra": 0.05,
+          "offset-y": 0.5
+        }
+      ]
+    },
+    {
+      "name": "totem-burst",
+      "material": "minecraft:totem_of_undying",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:totem_of_undying",
+          "shape": "SPHERE",
+          "radius": 1.2,
+          "points": 24,
+          "amount": 3,
+          "spread": 0.2,
+          "extra": 0.15,
+          "offset-y": 0.8
+        }
+      ]
+    },
+    {
+      "name": "cremation",
+      "material": "minecraft:campfire",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:flame",
+          "shape": "CIRCLE",
+          "radius": 0.8,
+          "points": 16,
+          "amount": 2,
+          "spread": 0.1,
+          "extra": 0.05,
+          "offset-y": 0.2
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:campfire_cosy_smoke",
+          "amount": 8,
+          "spread": 0.25,
+          "extra": 0.05,
+          "offset-y": 0.5
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:lava",
+          "amount": 6,
+          "spread": 0.3,
+          "extra": 0.0,
+          "offset-y": 0.5
+        }
+      ]
+    },
+    {
+      "name": "void-collapse",
+      "material": "minecraft:ender_eye",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:portal",
+          "shape": "SPHERE",
+          "radius": 1.0,
+          "points": 20,
+          "amount": 3,
+          "spread": 0.1,
+          "extra": 0.3,
+          "offset-y": 0.8
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:squid_ink",
+          "amount": 10,
+          "spread": 0.3,
+          "extra": 0.05,
+          "offset-y": 0.5
+        }
+      ]
+    },
+    {
+      "name": "lightning-storm",
+      "material": "minecraft:lightning_rod",
+      "action": [
+        {
+          "type": "particle",
+          "particle": "minecraft:electric_spark",
+          "shape": "PILLAR",
+          "height": 3.0,
+          "points": 20,
+          "amount": 4,
+          "spread": 0.2,
+          "extra": 0.2
+        },
+        {
+          "type": "particle",
+          "particle": "minecraft:wax_off",
+          "amount": 12,
+          "spread": 0.4,
+          "extra": 0.1,
+          "offset-y": 1.0
         }
       ]
     }

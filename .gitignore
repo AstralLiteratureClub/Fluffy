@@ -44,6 +44,7 @@ build
 /run/
 /run
 *.json
+!src/main/resources/**/*.json
 /libs/
 *.zip
 *.7z
