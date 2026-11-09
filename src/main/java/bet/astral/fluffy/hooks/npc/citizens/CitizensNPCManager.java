@@ -46,7 +46,6 @@ public class CitizensNPCManager extends NPCManager implements Listener {
 
     @Override
     public UUID spawnNPC(Location location, Player whoToClone) {
-        whoToClone.sendMessage("Spawn");
         Citizens citizens = citizensHook.hookPlugin();
         NPCRegistry registry = citizens.getNPCRegistry();
         NPC npc = registry.createNPC(EntityType.PLAYER, whoToClone.getName());

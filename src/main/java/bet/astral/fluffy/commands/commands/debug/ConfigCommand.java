@@ -62,16 +62,16 @@ public class ConfigCommand extends FluffyCommand {
 
     private void handle(@NonNull CommandContext<? extends CommandSender> handler){
         CommandSender sender = handler.sender();
-        sender.sendMessage("Reloading fluffy config...");
+        fluffy().getMessenger().message(sender, bet.astral.fluffy.messenger.Translations.COMMAND_CONFIG_RELOADING);
 
         try {
             fluffy().reloadConfig();
+            fluffy().getMessenger().message(sender, bet.astral.fluffy.messenger.Translations.COMMAND_CONFIG_RELOADED);
         } catch (Exception e) {
-            sender.sendMessage(Component.text("Caught an error while trying to reload the config!", NamedTextColor.RED));
-            sender.sendMessage(Component.text(e.getMessage()));
+            fluffy().getMessenger().message(sender, bet.astral.fluffy.messenger.Translations.COMMAND_CONFIG_ERROR,
+                    bet.astral.messenger.v2.placeholder.Placeholder.of("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())
+            );
         }
-
-        sender.sendMessage("Reloaded configuration!");
     }
 
     public static Component exceptionToComponent(Throwable throwable) {

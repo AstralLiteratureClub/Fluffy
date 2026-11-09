@@ -67,7 +67,7 @@ public class GUISlotsCommand extends FluffyCommand {
             itemStack.setData(DataComponentTypes.ITEM_NAME, Component.text("Slot ").color(NamedTextColor.GRAY).append(Component.text(i).color(NamedTextColor.YELLOW)));
 
             builder.clickable(i,
-                    Clickable.general(itemStack, context->player.sendMessage("You've clicked slot: "+ finalI)).hideItemFlags());
+                    Clickable.general(itemStack, context -> fluffy().getMessenger().message(player, bet.astral.fluffy.messenger.Translations.DEBUG_GUI_SLOT_CLICKED, bet.astral.messenger.v2.placeholder.Placeholder.of("slot", finalI))).hideItemFlags());
         }
 
         builder.build().open(player);

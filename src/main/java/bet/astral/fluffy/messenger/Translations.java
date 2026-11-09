@@ -83,6 +83,28 @@ public class Translations {
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR_DESCRIPTION = new Translation("hit-effect.effect.damage-indicator.description").add(ComponentType.CHAT, text("<yellow>Hit effect: <red>-N ❤"));
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR = new Translation("hit-effect.effect.damage-indicator").add(ComponentType.CHAT, text("<red>-%damage% ❤"));
 
+	public static final Translation COMMAND_DEATH_EFFECTS_DESCRIPTION = new Translation("commands.death-effects.description").add(ComponentType.CHAT, text("Opens the death effects cosmetic menu."));
+	public static final Translation COMMAND_HIT_EFFECTS_DESCRIPTION = new Translation("commands.hit-effects.description").add(ComponentType.CHAT, text("Opens the hit effects cosmetic menu."));
+	public static final Translation COMMAND_SPAWN_NPC_DESCRIPTION = new Translation("commands.spawn-npc.description").add(ComponentType.CHAT, text("Spawns a combat logger test NPC for the player."));
+	public static final Translation COMMAND_NPC_SPAWNED = new Translation("commands.spawn-npc.spawned").add(ComponentType.CHAT, text("<green>Spawned combat NPC for <white>%player%<green>."));
+	public static final Translation COMMAND_CONFIG_RELOAD_DESCRIPTION = new Translation("commands.config.reload.description").add(ComponentType.CHAT, text("Reloads the configuration."));
+	public static final Translation COMMAND_CONFIG_RELOADING = new Translation("commands.config.reloading").add(ComponentType.CHAT, text("<yellow>Reloading fluffy config..."));
+	public static final Translation COMMAND_CONFIG_RELOADED = new Translation("commands.config.reloaded").add(ComponentType.CHAT, text("<green>Reloaded configuration!"));
+	public static final Translation COMMAND_CONFIG_ERROR = new Translation("commands.config.error").add(ComponentType.CHAT, text("<red>Caught an error while trying to reload the config: <white>%error%"));
+	public static final TranslationKey COMMAND_FLUFFY_INFO = new Translation("commands.fluffy.info").add(ComponentType.CHAT,
+			text("<red><bold>Fluffy <gray>| <white>v%version%").appendNewline(),
+			text("<gray>- Authors: <white>%authors%")
+	);
+	public static final Translation COMMAND_STATISTICS_SPECIFY_PLAYER = new Translation("commands.statistics.specify-player").add(ComponentType.CHAT, text("<red>You must specify a player when running from console: /stats <player>"));
+	public static final Translation COMMAND_STATISTICS_LOADING = new Translation("commands.statistics.loading").add(ComponentType.CHAT, text("<yellow>Loading..."));
+	public static final Translation COMMAND_STATISTICS_LOAD_FAILED = new Translation("commands.statistics.load-failed").add(ComponentType.CHAT, text("<red>Could not load statistics for %player%"));
+	public static final Translation COMMAND_STATISTICS_EDIT_SPECIFY_AMOUNT = new Translation("commands.statistics.edit.specify-amount").add(ComponentType.CHAT, text("<red>You must specify an amount for action %action%."));
+	public static final Translation COMMAND_STATISTICS_EDIT_AMOUNT_NON_NEGATIVE = new Translation("commands.statistics.edit.amount-non-negative").add(ComponentType.CHAT, text("<red>Amount must be a non-negative number."));
+	public static final Translation COMMAND_STATISTICS_EDIT_SUCCESS = new Translation("commands.statistics.edit.success").add(ComponentType.CHAT, text("<green>Successfully %action% %statistic% for %player% (%old_value% -> %new_value%)."));
+	public static final Translation DEBUG_GUI_SLOT_CLICKED = new Translation("commands.debug.gui-slots.clicked").add(ComponentType.CHAT, text("<yellow>You've clicked slot: <white>%slot%"));
+	public static final Translation COMMAND_PLUGIN_HOOKS_DESCRIPTION = new Translation("commands.plugin-hooks.description").add(ComponentType.CHAT, text("Displays plugin hook states."));
+	public static final Translation COMMAND_PLUGIN_HOOKS_INFO = new Translation("commands.plugin-hooks.info").add(ComponentType.CHAT, text("<yellow>Hook: <white>%name% <gray>| State: <green>%state%"));
+
 	public static final Translation BEEP = new Translation("beep").add(ComponentType.CHAT, text("<red>Beep"));
 
 	public static final Translation REGION_ENTER_IN_COMBAT = new Translation("combat.region.cannot-enter").add(ComponentType.CHAT, text("<red>You are not permitted to enter this region while in combat!"));

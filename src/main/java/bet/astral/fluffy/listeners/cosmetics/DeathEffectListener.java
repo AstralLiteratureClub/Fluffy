@@ -25,14 +25,9 @@ public class DeathEffectListener implements Listener {
             return;
         }
 
-        Bukkit.broadcastMessage("!");
-
         EffectManager effectManager = fluffy.getDeathEffectManager();
 
         Effect effect = effectManager.getPlayerEffects().get(event.getDamager().getUniqueId());
-        if (effect == null) {
-            Bukkit.broadcastMessage(event.getDamager().getName());
-        }
         if (effect != null) {
             PlaceholderList placeholders = new PlaceholderList();
             placeholders.add("total-damage", event.getAttackerDamageDealt());

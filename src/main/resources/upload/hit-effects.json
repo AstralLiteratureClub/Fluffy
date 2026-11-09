@@ -1,4 +1,11 @@
 {
+  "hit-effect.damage-amount": "<red>-%damage% ❤",
+  "hit-effects.damage-amount.name": "<red>Damage Indicator",
+  "hit-effects.damage-amount.description": "<gray>Shows damage dealt when hitting an enemy",
+  "hit-effects.text-test.name": "<blue>Text Test",
+  "hit-effects.text-test.description": "<gray>Displays text indicator on hit",
+  "hit-effects.bleed.name": "<red>Bleed",
+  "hit-effects.bleed.description": "<gray>Spawns blood particles on hit",
   "effects": [
     {
       "name": "damage-amount",

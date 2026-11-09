@@ -15,7 +15,14 @@ import org.incendo.cloud.permission.Permission;
 public class HitEffectsCommand extends FluffyCommand {
     public HitEffectsCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
         super(registerer, commandManager);
-        command(root, "hit-effects", Translations.COMMAND_BLOCK_OWNER_DESCRIPTION,
+        // Standalone command: /hit-effects (alias /hiteffects)
+        command("hit-effects", Translations.COMMAND_HIT_EFFECTS_DESCRIPTION,
+                b -> b.permission(Permission.of("fluffy.hit-effects"))
+                        .senderType(Player.class)
+                        .handler(this::handle), "hiteffects").register();
+
+        // Subcommand: /fluffy hit-effects
+        command(root, "hit-effects", Translations.COMMAND_HIT_EFFECTS_DESCRIPTION,
                 b -> b.permission(Permission.of("fluffy.hit-effects"))
                         .senderType(Player.class)
                         .handler(this::handle)).register();

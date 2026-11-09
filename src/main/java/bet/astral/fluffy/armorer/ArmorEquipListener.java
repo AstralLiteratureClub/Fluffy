@@ -352,11 +352,6 @@ public class ArmorEquipListener implements Listener {
         ArmorEquipEvent event = new ArmorEquipEvent(player, method, armorType, oldArmor, newArmor);
         Bukkit.getPluginManager().callEvent(event);
 
-        // Send debug message
-        String action = event.isEquipping() ? "equipped" : event.isUnequipping() ? "unequipped" : "swapped";
-        player.sendMessage(String.format("§6[ArmorEquip] §a%s %s via %s",
-                armorType.name(), action, method.name()));
-
         return event;
     }
 

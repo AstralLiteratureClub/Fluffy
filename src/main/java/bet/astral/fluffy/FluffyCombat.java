@@ -497,24 +497,33 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         configuration = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "config.yml"));
 
         // Reload the plugin config
-        combatConfig.reload(getConfig());
+        if (combatConfig == null) {
+            combatConfig = new CombatConfig(this);
+        } else {
+            combatConfig.reload(getConfig());
+        }
         // Clear registry to allow new registry of effects
         if (hitEffectManager != null) {
             hitEffectManager.clearRegistry();
             // Parse hit effects
-            new EffectParser(this, hitEffectManager).parse(new File(getDataFolder(), hitEffectManager.getFileName()));
+            File hitEffectsFile = new File(getDataFolder(), hitEffectManager.getFileName());
+            if (hitEffectsFile.exists()) {
+                new EffectParser(this, hitEffectManager).parse(hitEffectsFile);
+            }
         }
         if (deathEffectManager != null) {
             deathEffectManager.clearRegistry();
-            // Parse hit effects
-            new EffectParser(this, deathEffectManager).parse(new File(getDataFolder(), deathEffectManager.getFileName()));
+            // Parse death effects
+            File deathEffectsFile = new File(getDataFolder(), deathEffectManager.getFileName());
+            if (deathEffectsFile.exists()) {
+                new EffectParser(this, deathEffectManager).parse(deathEffectsFile);
+            }
         }
 
         // Clear all languages loaded.
         messenger.getLanguages().clear();
 
         // Register new US language source
-
         registerGsonLanguageSource("/messages/en_us.json");
 
         // Load all core translations
@@ -522,12 +531,20 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         messenger.loadTranslations(DeathTranslations.class);
 
         // Load translations from hit effects
-        registerEffectTranslations(hitEffectManager);
-        registerEffectTranslations(deathEffectManager);
+        if (hitEffectManager != null) {
+            registerEffectTranslations(hitEffectManager);
+        }
+        if (deathEffectManager != null) {
+            registerEffectTranslations(deathEffectManager);
+        }
     }
 
     void registerGsonLanguageSource(String path) {
-        LanguageSource languageSource = new GsonLanguageSource(messenger, Locale.US, new File(getDataFolder(), path), MiniMessage.miniMessage());
+        File file = new File(getDataFolder(), path);
+        if (!file.exists()) {
+            return;
+        }
+        LanguageSource languageSource = new GsonLanguageSource(messenger, Locale.US, file, MiniMessage.miniMessage());
         LanguageTable table = messenger.getLanguageTable(languageSource.getLocale());
         if (table == null) {
             table = LanguageTable.of(languageSource);

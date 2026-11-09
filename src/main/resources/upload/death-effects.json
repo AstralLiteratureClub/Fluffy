@@ -1,5 +1,9 @@
 {
   "death-effect.total-damage-dealt": "<red>%attacker% <yellow>dealt total damage of <red>%total-damage-dealt%",
+  "death-effects.total-damage-dealt.name": "<light_purple>Total Damage Dealt",
+  "death-effects.total-damage-dealt.description": "<gray>Shows total damage dealt above corpse",
+  "death-effects.bleed.name": "<red>Bleed",
+  "death-effects.bleed.description": "<gray>Spawns blood particles upon death",
   "effects": [
     {
       "name": "total-damage-dealt",

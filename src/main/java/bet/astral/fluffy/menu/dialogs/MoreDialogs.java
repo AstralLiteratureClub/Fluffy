@@ -47,7 +47,6 @@ public class MoreDialogs implements Listener {
                                         ActionButton.builder(Component.text("Exit / Close"))
                                                 .action(DialogAction.customClick((view, audience) -> {
                                                     if (audience instanceof Player p) {
-                                                        player.sendMessage("You closed the dialog using the custom inline action.");
                                                         if (deleteAfterClose) {
                                                             // Handle cleanup logic if needed
                                                         }

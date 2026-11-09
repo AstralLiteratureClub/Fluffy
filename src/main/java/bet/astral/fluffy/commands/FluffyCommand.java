@@ -20,10 +20,10 @@ public class FluffyCommand extends CPPBootstrapCommand<CommandSender> {
 			root = command("fluffy", Description.EMPTY, b->b
 					.handler(context->{
 						CommandSender sender = context.sender();
-
-						MiniMessage miniMessage = MiniMessage.miniMessage();
-						sender.sendMessage(miniMessage.deserialize("<red><bold>Fluffy <gray>| <white>v"+fluffy().getPluginMeta().getVersion()));
-						sender.sendMessage("- Authors: ", String.join(", ", fluffy().getPluginMeta().getAuthors()));
+						fluffy().getMessenger().message(sender, bet.astral.fluffy.messenger.Translations.COMMAND_FLUFFY_INFO,
+								bet.astral.messenger.v2.placeholder.Placeholder.of("version", fluffy().getPluginMeta().getVersion()),
+								bet.astral.messenger.v2.placeholder.Placeholder.of("authors", String.join(", ", fluffy().getPluginMeta().getAuthors()))
+						);
 					}));
 			root.register();
 

@@ -20,7 +20,6 @@ public class SentinelNPCManager extends CitizensNPCManager implements Listener {
         UUID npcId = super.spawnNPC(location, whoToClone);
         NPC npc = getNPC(npcId);
         if (npc == null){
-            whoToClone.sendMessage("Nope");
             return null;
         }
         SentinelTrait sentinelTrait = npc.getOrAddTrait(SentinelTrait.class);

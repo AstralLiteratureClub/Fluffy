@@ -28,7 +28,7 @@ import org.incendo.cloud.permission.Permission;
 import java.util.Arrays;
 
 @Cloud
-public class StatsCommand extends FluffyCommand {
+public class StatisticsCommand extends FluffyCommand {
     public enum EditAction {
         ADD,
         REMOVE,
@@ -36,13 +36,13 @@ public class StatsCommand extends FluffyCommand {
         SET
     }
 
-    public StatsCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
+    public StatisticsCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
         super(registerer, commandManager);
 
-        RegistrableCommand<? extends CommandSender> stats = command("stats", Translations.COMMAND_STATISTICS_DESCRIPTION,
+        RegistrableCommand<? extends CommandSender> stats = command("statistics", Translations.COMMAND_STATISTICS_DESCRIPTION,
                 b -> b.permission(Permission.of("fluffy.statistics"))
                         .optional(OfflinePlayerParser.offlinePlayerComponent().name("who").description(description(Translations.COMMAND_STATISTICS_WHO_DESCRIPTION)))
-                        .handler(this::handleView), "statistics");
+                        .handler(this::handleView), "stats");
         stats.register();
 
         command(stats, "edit", Description.of("Edit player statistics"),
@@ -62,7 +62,7 @@ public class StatsCommand extends FluffyCommand {
             if (sender instanceof Player player) {
                 who = player;
             } else {
-                sender.sendMessage(Component.text("You must specify a player when running from console: /stats <player>", NamedTextColor.RED));
+                messenger.message(sender, Translations.COMMAND_STATISTICS_SPECIFY_PLAYER);
                 return;
             }
         }
@@ -70,7 +70,7 @@ public class StatsCommand extends FluffyCommand {
         final OfflinePlayer target = who;
         PlaceholderList placeholders = new PlaceholderList();
         if (fluffy().getStatisticManager().get(target.getUniqueId()) == null) {
-            sender.sendMessage(Component.text("Loading...", NamedTextColor.RED));
+            messenger.message(sender, Translations.COMMAND_STATISTICS_LOADING);
         }
         fluffy().getStatisticManager().load(target).thenRun(() -> {
             TranslationKey translationKey = Translations.COMMAND_STATISTICS_OTHER;
@@ -80,7 +80,9 @@ public class StatsCommand extends FluffyCommand {
 
             Account account = fluffy().getStatisticManager().get(target.getUniqueId());
             if (account == null) {
-                sender.sendMessage(Component.text("Could not load statistics for " + (target.getName() != null ? target.getName() : target.getUniqueId()), NamedTextColor.RED));
+                messenger.message(sender, Translations.COMMAND_STATISTICS_LOAD_FAILED,
+                        Placeholder.of("player", target.getName() != null ? target.getName() : target.getUniqueId().toString())
+                );
                 return;
             }
             placeholders.add(Placeholder.of("player", target.getName() != null ? target.getName() : target.getUniqueId().toString()));
@@ -91,16 +93,7 @@ public class StatsCommand extends FluffyCommand {
             placeholders.add(Placeholder.of("deathstreak", account.getStatistic(Statistics.STREAK_DEATHS) + account.getStatistic(Statistics.STREAK_DEATHS_TOTEM)));
             placeholders.addAll(Arrays.stream(Statistics.values()).map(statistic -> Placeholder.of(statistic.getName(), account.getStatistic(statistic))).toList());
 
-            if (sender instanceof Player player) {
-                messenger.disablePrefixForNextParse().message(player, translationKey, placeholders);
-            } else {
-                sender.sendMessage(Component.text("Statistics for " + (target.getName() != null ? target.getName() : target.getUniqueId()) + ":", NamedTextColor.YELLOW));
-                sender.sendMessage(Component.text(" Kills: " + (account.getStatistic(Statistics.KILLS_GLOBAL) + account.getStatistic(Statistics.KILLS_TOTEM)) + " (Global: " + account.getStatistic(Statistics.KILLS_GLOBAL) + ", Totem: " + account.getStatistic(Statistics.KILLS_TOTEM) + ")", NamedTextColor.GRAY));
-                sender.sendMessage(Component.text(" Deaths: " + (account.getStatistic(Statistics.DEATHS_GLOBAL) + account.getStatistic(Statistics.DEATHS_TOTEM)) + " (Global: " + account.getStatistic(Statistics.DEATHS_GLOBAL) + ", Totem: " + account.getStatistic(Statistics.DEATHS_TOTEM) + ")", NamedTextColor.GRAY));
-                sender.sendMessage(Component.text(" Killstreak: " + account.getStatistic(Statistics.STREAK_KILLS) + " (Highest: " + account.getStatistic(Statistics.STREAK_KILLS_HIGHEST) + ")", NamedTextColor.GRAY));
-                sender.sendMessage(Component.text(" Deathstreak: " + account.getStatistic(Statistics.STREAK_DEATHS) + " (Highest: " + account.getStatistic(Statistics.STREAK_DEATHS_HIGHEST) + ")", NamedTextColor.GRAY));
-                sender.sendMessage(Component.text(" Combat Logs: " + account.getStatistic(Statistics.COMBAT_LOGS), NamedTextColor.GRAY));
-            }
+            messenger.disablePrefixForNextParse().message(sender, translationKey, placeholders);
         });
     }
 
@@ -112,19 +105,23 @@ public class StatsCommand extends FluffyCommand {
         int amount = handler.<Integer>optional("amount").orElse(0);
 
         if (action != EditAction.RESET && handler.optional("amount").isEmpty()) {
-            sender.sendMessage(Component.text("You must specify an amount for action " + action.name().toLowerCase() + ".", NamedTextColor.RED));
+            messenger.message(sender, Translations.COMMAND_STATISTICS_EDIT_SPECIFY_AMOUNT,
+                    Placeholder.of("action", action.name().toLowerCase())
+            );
             return;
         }
 
         if (amount < 0) {
-            sender.sendMessage(Component.text("Amount must be a non-negative number.", NamedTextColor.RED));
+            messenger.message(sender, Translations.COMMAND_STATISTICS_EDIT_AMOUNT_NON_NEGATIVE);
             return;
         }
 
         fluffy().getStatisticManager().load(user).thenRun(() -> {
             Account account = fluffy().getStatisticManager().get(user.getUniqueId());
             if (account == null) {
-                sender.sendMessage(Component.text("Could not load account for " + (user.getName() != null ? user.getName() : user.getUniqueId()), NamedTextColor.RED));
+                messenger.message(sender, Translations.COMMAND_STATISTICS_LOAD_FAILED,
+                        Placeholder.of("player", user.getName() != null ? user.getName() : user.getUniqueId().toString())
+                );
                 return;
             }
 
@@ -144,12 +141,13 @@ public class StatsCommand extends FluffyCommand {
                     case RESET -> "reset";
                     case SET -> "set " + amount + " for";
                 };
-                sender.sendMessage(Component.text(
-                        "Successfully " + actionDesc + " " + statistic.getName() + " for " +
-                        (user.getName() != null ? user.getName() : user.getUniqueId()) +
-                        " (" + previousValue + " -> " + newValue + ").",
-                        NamedTextColor.GREEN
-                ));
+                messenger.message(sender, Translations.COMMAND_STATISTICS_EDIT_SUCCESS,
+                        Placeholder.of("action", actionDesc),
+                        Placeholder.of("statistic", statistic.getName()),
+                        Placeholder.of("player", user.getName() != null ? user.getName() : user.getUniqueId().toString()),
+                        Placeholder.of("old_value", String.valueOf(previousValue)),
+                        Placeholder.of("new_value", String.valueOf(newValue))
+                );
             });
         });
     }

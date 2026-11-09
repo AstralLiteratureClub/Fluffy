@@ -15,7 +15,14 @@ import org.incendo.cloud.permission.Permission;
 public class DeathEffectsCommand extends FluffyCommand {
     public DeathEffectsCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
         super(registerer, commandManager);
-        command(root, "death-effects", Translations.COMMAND_BLOCK_OWNER_DESCRIPTION,
+        // Standalone command: /death-effects (alias /deatheffects)
+        command("death-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
+                b -> b.permission(Permission.of("fluffy.death-effects"))
+                        .senderType(Player.class)
+                        .handler(this::handle), "deatheffects").register();
+
+        // Subcommand: /fluffy death-effects
+        command(root, "death-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
                 b -> b.permission(Permission.of("fluffy.death-effects"))
                         .senderType(Player.class)
                         .handler(this::handle)).register();

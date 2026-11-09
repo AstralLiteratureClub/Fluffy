@@ -46,8 +46,14 @@ public class ParticleEffect extends Effect {
         NORMAL(null),
         BLOCK(BlockData.class) {
             public Object createData(String data) {
-                String type = data.split(",")[0];
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
+                String type = data.split(",")[0].trim();
                 Material material = Material.matchMaterial(type);
+                if (material == null && type.contains(":")) {
+                    material = Material.matchMaterial(type.substring(type.indexOf(':') + 1));
+                }
                 if (material == null) {
                     return null;
                 } else {
@@ -57,8 +63,14 @@ public class ParticleEffect extends Effect {
         },
         ITEM(ItemStack.class) {
             public Object createData(String data) {
-                String type = data.split(",")[0];
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
+                String type = data.split(",")[0].trim();
                 Material material = Material.matchMaterial(type);
+                if (material == null && type.contains(":")) {
+                    material = Material.matchMaterial(type.substring(type.indexOf(':') + 1));
+                }
                 if (material == null) {
                     return null;
                 }
@@ -67,32 +79,41 @@ public class ParticleEffect extends Effect {
         },
         COLOR(Color.class) {
             public Object createData(String data) {
-                String colorStr = data.split(",")[0];
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
+                String colorStr = data.split(",")[0].trim();
                 int color = Integer.parseInt(colorStr);
                 return Color.fromRGB(color);
             }
         },
         DUST(Particle.DustOptions.class) {
             public Object createData(String data) {
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
                 String[] dataSplit = data.split(",");
 
                 // Color
-                Color colorBk = parseHex(dataSplit[0]);
+                Color colorBk = parseHex(dataSplit[0].trim());
 
                 // Size
-                int size = Integer.parseInt(dataSplit[1]);
+                int size = Integer.parseInt(dataSplit[1].trim());
 
                 return new Particle.DustOptions(colorBk, size);
             }
         },
         DUST_TRANSITION(Particle.DustTransition.class) {
             public Object createData(String data) {
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
                 String[] dataSplit = data.split(",");
                 // Color & Color to transition to
-                Color colorBk = parseHex(dataSplit[0]);
-                Color colorBk2 = parseHex(dataSplit[1]);
+                Color colorBk = parseHex(dataSplit[0].trim());
+                Color colorBk2 = parseHex(dataSplit[1].trim());
 
-                int size = Integer.parseInt(dataSplit[2]);
+                int size = Integer.parseInt(dataSplit[2].trim());
 
                 return new Particle.DustTransition(colorBk, colorBk2, size);
             }
@@ -104,12 +125,18 @@ public class ParticleEffect extends Effect {
         },
         FLOAT(float.class) {
             public Object createData(String data) {
-                return Float.parseFloat(data);
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
+                return Float.parseFloat(data.trim());
             }
         },
         INT(int.class) {
             public Object createData(String data) {
-                return Integer.parseInt(data);
+                if (data == null || data.isBlank()) {
+                    return null;
+                }
+                return Integer.parseInt(data.trim());
             }
         },
         ;
@@ -121,7 +148,7 @@ public class ParticleEffect extends Effect {
 
         public static Type findTypeByParticle(Particle particle) {
             for (Type type : Type.values()) {
-                if (type.clazz == particle.getDataType()) {
+                if (type.clazz != null && type.clazz == particle.getDataType()) {
                     return type;
                 }
             }
