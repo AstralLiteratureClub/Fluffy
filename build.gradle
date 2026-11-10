@@ -155,7 +155,7 @@ dependencies {
 
 
     // PAPER MC
-    paperweight.paperDevBundle("1.21.10-R0.1-SNAPSHOT")
+    paperweight.paperDevBundle("26.3.build.248-stable")
 }
 
 // 1. Define a reusable Custom Task Class at the bottom or in buildSrc
@@ -273,6 +273,6 @@ publishing {
 
 tasks {
     runServer {
-        minecraftVersion("1.21.11")
+        minecraftVersion("26.3")
     }
 }

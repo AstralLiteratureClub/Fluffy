@@ -3,7 +3,7 @@ version: '${version}'
 main: bet.astral.fluffy.FluffyCombat
 bootstrapper: bet.astral.fluffy.FluffyBootstrap
 loader -disabled: bet.astral.fluffy.FluffyLoader
-api-version: '1.21'
+api-version: '26.3'
 authors: [Antritus]
 
 dependencies:

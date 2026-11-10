@@ -100,10 +100,15 @@ public class BedDetection implements Listener {
 		if (!(event.getEntity() instanceof Player victim)) {
 			return;
 		}
-		if (!(event.getDamagerBlockState() instanceof org.bukkit.block.Bed bed)) {
+		org.bukkit.block.BlockState state = event.getDamagerBlockState();
+		if (state == null) {
 			return;
 		}
-		Location location = bed.getLocation().toBlockLocation();
+		boolean isBed = (state instanceof org.bukkit.block.Bed) || (state.getBlockData() instanceof org.bukkit.block.data.type.Bed);
+		if (!isBed) {
+			return;
+		}
+		Location location = state.getLocation().toBlockLocation();
 		location.setWorld(victim.getWorld());
 		BedTag bedTag = detectionMap.get(location);
 		if (bedTag == null){
@@ -119,6 +124,7 @@ public class BedDetection implements Listener {
 		if (tag == null){
 			return;
 		}
+		org.bukkit.block.Bed bed = state instanceof org.bukkit.block.Bed b ? b : null;
 		CombatDamageUsingBedEvent damageEvent = new CombatDamageUsingBedEvent(
 				fluffy, tag, victim, bedTag.owner, bed, event.getDamager(), bedTag.itemStack);
 		damageEvent.callEvent();
