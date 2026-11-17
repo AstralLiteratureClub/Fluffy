@@ -128,6 +128,127 @@ public class Translations {
 	public static final Translation SETTING_ACTION_BAR_HEALTH_MODE = new Translation("setting.action-bar.health-design").add(ComponentType.CHAT, text("Health Design: %design%"));
 	public static final Translation SETTING_ACTION_BAR_TIMER_MODE = new Translation("setting.action-bar.timer-design").add(ComponentType.CHAT, text("Timer Design: %design%"));
 
+	// Leaderboard formatting
+	public static final Translation LEADERBOARD_FORMAT_CHAT_ENTRY = new Translation("leaderboards.format.chat.entry").add(ComponentType.CHAT, text("<gold>#%rank% <yellow>%name% <gray>- <white>%score%"));
+	public static final Translation LEADERBOARD_FORMAT_HOLOGRAM_ENTRY = new Translation("leaderboards.format.hologram.entry").add(ComponentType.CHAT, text("<gold>#%rank% <yellow>%name% <gray>- <white>%score%"));
+	public static final Translation LEADERBOARD_FORMAT_EMPTY = new Translation("leaderboards.format.empty").add(ComponentType.CHAT, text("<gray>No entries found."));
+
+	// Leaderboards per type (chat and hologram)
+	public static final Translation LEADERBOARD_KILLS_CHAT = new Translation("leaderboards.kills.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Kills ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_KILLS_HOLOGRAM = new Translation("leaderboards.kills.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Kills</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_DEATHS_CHAT = new Translation("leaderboards.deaths.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Deaths ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_DEATHS_HOLOGRAM = new Translation("leaderboards.deaths.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Deaths</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_KILLSTREAK_CHAT = new Translation("leaderboards.killstreak.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Killstreak ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_KILLSTREAK_HOLOGRAM = new Translation("leaderboards.killstreak.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Killstreak</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_COMBAT_LOGS_CHAT = new Translation("leaderboards.combat_logs.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Combat Logs ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_COMBAT_LOGS_HOLOGRAM = new Translation("leaderboards.combat_logs.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Combat Logs</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_TOTEMS_POPPED_CHAT = new Translation("leaderboards.totems_popped.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Totems Popped ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_TOTEMS_POPPED_HOLOGRAM = new Translation("leaderboards.totems_popped.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Totems Popped</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_TOTEMS_USED_CHAT = new Translation("leaderboards.totems_used.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Totems Used ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_TOTEMS_USED_HOLOGRAM = new Translation("leaderboards.totems_used.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Totems Used</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_CRYSTAL_KILLS_CHAT = new Translation("leaderboards.crystal_kills.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Crystal Kills ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_CRYSTAL_KILLS_HOLOGRAM = new Translation("leaderboards.crystal_kills.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Crystal Kills</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_ANCHOR_KILLS_CHAT = new Translation("leaderboards.anchor_kills.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Anchor Kills ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_ANCHOR_KILLS_HOLOGRAM = new Translation("leaderboards.anchor_kills.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Anchor Kills</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_TNT_KILLS_CHAT = new Translation("leaderboards.tnt_kills.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top TNT Kills ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_TNT_KILLS_HOLOGRAM = new Translation("leaderboards.tnt_kills.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top TNT Kills</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_BED_KILLS_CHAT = new Translation("leaderboards.bed_kills.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Bed Kills ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_BED_KILLS_HOLOGRAM = new Translation("leaderboards.bed_kills.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Bed Kills</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	// Leaderboard admin messages
+	public static final Translation LEADERBOARD_ADMIN_SET_SUCCESS = new Translation("leaderboards.admin.set.success").add(ComponentType.CHAT, text("<green>Leaderboard hologram <white>%name%<green> set to <white>%type%<green> at your location."));
+	public static final Translation LEADERBOARD_ADMIN_REMOVE_SUCCESS = new Translation("leaderboards.admin.remove.success").add(ComponentType.CHAT, text("<green>Leaderboard hologram <white>%name%<green> has been removed."));
+	public static final Translation LEADERBOARD_ADMIN_REMOVE_NOT_FOUND = new Translation("leaderboards.admin.remove.not-found").add(ComponentType.CHAT, text("<red>Leaderboard hologram <white>%name%<red> not found."));
+	public static final Translation LEADERBOARD_ADMIN_LIST_HEADER = new Translation("leaderboards.admin.list.header").add(ComponentType.CHAT, text("<yellow><bold>Leaderboard Holograms (<white>%count%<yellow>):</bold></yellow>"));
+	public static final Translation LEADERBOARD_ADMIN_LIST_ENTRY = new Translation("leaderboards.admin.list.entry").add(ComponentType.CHAT, text("<gray>- <yellow>%name% <gray>(<white>%type%<gray>) at <white>%world% %x%, %y%, %z%"));
+	public static final Translation LEADERBOARD_ADMIN_LIST_EMPTY = new Translation("leaderboards.admin.list.empty").add(ComponentType.CHAT, text("<gray>No leaderboard holograms registered."));
+	public static final Translation LEADERBOARD_ADMIN_UPDATE_SUCCESS = new Translation("leaderboards.admin.update.success").add(ComponentType.CHAT, text("<green>Updated leaderboard hologram <white>%name%<green>."));
+	public static final Translation LEADERBOARD_ADMIN_UPDATE_ALL = new Translation("leaderboards.admin.update.all").add(ComponentType.CHAT, text("<green>Updated all <white>%count%<green> leaderboard hologram(s)."));
+	public static final Translation LEADERBOARD_ADMIN_PLAYER_ONLY = new Translation("leaderboards.admin.player-only").add(ComponentType.CHAT, text("<red>Only players can set leaderboard holograms at their location."));
+	public static final Translation LEADERBOARD_UNKNOWN_TYPE = new Translation("leaderboards.unknown-type").add(ComponentType.CHAT, text("<red>Unknown leaderboard type: <white>%type%<red>. Available types: <white>%types%"));
+	public static final Translation COMMAND_LEADERBOARD_DESCRIPTION = new Translation("commands.leaderboard.description").add(ComponentType.CHAT, text("Views top statistics leaderboards."));
+	public static final Translation COMMAND_LEADERBOARD_ADMIN_DESCRIPTION = new Translation("commands.leaderboard.admin.description").add(ComponentType.CHAT, text("Manages leaderboard holograms."));
+
+
 	public static Collection<bet.astral.messenger.v2.translation.Translation> getTranslations(){
 		return translations.values();
 	}
@@ -144,6 +265,11 @@ public class Translations {
 
 		@Override
 		public Translation add(ComponentType componentType, Component component) {
+			return (Translation) super.add(componentType, component);
+		}
+
+		@Override
+		public Translation add(ComponentType componentType, Component... component) {
 			return (Translation) super.add(componentType, component);
 		}
 

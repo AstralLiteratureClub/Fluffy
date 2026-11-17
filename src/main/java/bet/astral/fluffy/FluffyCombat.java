@@ -9,6 +9,7 @@ import bet.astral.fluffy.cosmetics.parser.EffectParser;
 import bet.astral.fluffy.database.ICombatLogDatabase;
 import bet.astral.fluffy.database.SQLiteCombatLogDatabase;
 import bet.astral.fluffy.database.StatisticsDatabase;
+import bet.astral.fluffy.leaderboard.LeaderboardManager;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.block.LiquidOwnerListener;
 import bet.astral.fluffy.listeners.hitdetection.*;
@@ -202,6 +203,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     private CooldownManager cooldownManager;
     private CombatLogManager combatLogManager;
     private StatisticManager statisticManager;
+    private LeaderboardManager leaderboardManager;
     @Setter
     private RegionManager regionManager = RegionManager.NONE;
     @Setter
@@ -258,6 +260,9 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
         statisticManager = new StatisticManager(this);
         statisticManager.onEnable();
+
+        leaderboardManager = new LeaderboardManager(this);
+        leaderboardManager.onEnable();
 
         combatManager = new CombatManager(this);
         userManager = new UserManager(this);

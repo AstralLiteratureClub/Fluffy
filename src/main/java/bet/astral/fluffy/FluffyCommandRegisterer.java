@@ -4,6 +4,7 @@ import bet.astral.cloudplusplus.annotations.Cloud;
 import bet.astral.cloudplusplus.minecraft.paper.bootstrap.BootstrapCommandRegisterer;
 import bet.astral.cloudplusplus.minecraft.paper.bootstrap.BootstrapHandler;
 import bet.astral.cloudplusplus.minecraft.paper.mapper.CommandSourceStackToCommandSenderMapper;
+import bet.astral.fluffy.commands.commands.LeaderboardCommand;
 import bet.astral.fluffy.commands.commands.NPCCommand;
 import bet.astral.fluffy.commands.commands.SettingsCommand;
 import bet.astral.fluffy.commands.commands.StatisticsCommand;
@@ -84,6 +85,7 @@ public class FluffyCommandRegisterer implements BootstrapCommandRegisterer<Comma
 				ConfigCommand.class,
 				DebugToggleCommand.class,
 				StatisticsCommand.class,
+				LeaderboardCommand.class,
 				SettingsCommand.class,
 				NPCCommand.class,
 				EmergencyStopCommand.class,

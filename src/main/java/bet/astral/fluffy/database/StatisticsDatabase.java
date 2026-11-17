@@ -11,6 +11,7 @@ import java.io.File;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import bet.astral.fluffy.leaderboard.LeaderboardEntry;
 
 public class StatisticsDatabase extends Connect {
     private static final Map<String, String> EXPECTED_COLUMNS = new LinkedHashMap<>();
@@ -239,5 +240,43 @@ public class StatisticsDatabase extends Connect {
                 }
             }
         }).exceptionally(exception("Encountered error while trying to get stats of " + uniqueId));
+    }
+
+    public CompletableFuture<List<LeaderboardEntry>> getLeaderboard(String columnName, int limit) {
+        if (!EXPECTED_COLUMNS.containsKey(columnName)) {
+            return CompletableFuture.completedFuture(Collections.emptyList());
+        }
+        return CompletableFuture.supplyAsync(() -> {
+            synchronized (this) {
+                List<LeaderboardEntry> entries = new ArrayList<>();
+                String sql = "SELECT uniqueId, " + columnName + " FROM stats WHERE " + columnName + " > 0 ORDER BY " + columnName + " DESC LIMIT " + limit;
+                try (Statement statement = getConnection().createStatement();
+                     ResultSet rs = statement.executeQuery(sql)) {
+                    int rank = 1;
+                    while (rs != null && rs.next()) {
+                        String uuidStr = rs.getString("uniqueId");
+                        UUID uuid;
+                        try {
+                            uuid = UUID.fromString(uuidStr);
+                        } catch (Exception e) {
+                            continue;
+                        }
+                        int score = rs.getInt(columnName);
+                        org.bukkit.OfflinePlayer offlinePlayer = org.bukkit.Bukkit.getOfflinePlayer(uuid);
+                        String name = offlinePlayer.getName();
+                        if (name == null || name.isBlank()) {
+                            name = uuid.toString().substring(0, 8);
+                        }
+                        entries.add(new LeaderboardEntry(uuid, name, score, rank++));
+                    }
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+                return entries;
+            }
+        }).exceptionally(e -> {
+            getFluffy().getLogger().warning("Failed to query leaderboard for " + columnName + ": " + e.getMessage());
+            return Collections.emptyList();
+        });
     }
 }
