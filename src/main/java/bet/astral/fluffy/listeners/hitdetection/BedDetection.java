@@ -104,7 +104,7 @@ public class BedDetection implements Listener {
 		if (state == null) {
 			return;
 		}
-		boolean isBed = (state instanceof org.bukkit.block.Bed) || (state.getBlockData() instanceof org.bukkit.block.data.type.Bed);
+		boolean isBed = org.bukkit.Tag.BEDS.isTagged(state.getType()) || (state.getBlockData() instanceof org.bukkit.block.data.type.Bed);
 		if (!isBed) {
 			return;
 		}
@@ -124,9 +124,8 @@ public class BedDetection implements Listener {
 		if (tag == null){
 			return;
 		}
-		org.bukkit.block.Bed bed = state instanceof org.bukkit.block.Bed b ? b : null;
 		CombatDamageUsingBedEvent damageEvent = new CombatDamageUsingBedEvent(
-				fluffy, tag, victim, bedTag.owner, bed, event.getDamager(), bedTag.itemStack);
+				fluffy, tag, victim, bedTag.owner, state, event.getDamager(), bedTag.itemStack);
 		damageEvent.callEvent();
 	}
 
