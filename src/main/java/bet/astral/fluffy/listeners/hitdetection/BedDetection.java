@@ -114,6 +114,9 @@ public class BedDetection implements Listener {
 		if (bedTag == null){
 			return;
 		}
+		if (!fluffy.getCombatConfig().isBedDetection()) {
+			return;
+		}
 		if (bedTag.owner.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
 		}

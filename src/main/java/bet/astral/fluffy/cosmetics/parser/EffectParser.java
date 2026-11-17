@@ -4,12 +4,17 @@ import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.cosmetics.*;
 import bet.astral.fluffy.cosmetics.Effect;
 import bet.astral.fluffy.cosmetics.manager.EffectManager;
+import bet.astral.messenger.v2.component.ComponentBaseBuilder;
+import bet.astral.messenger.v2.component.ComponentPart;
+import bet.astral.messenger.v2.component.ComponentType;
+import bet.astral.messenger.v2.source.LanguageTable;
 import bet.astral.messenger.v2.translation.TranslationKey;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonReader;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.entity.Display;
@@ -24,6 +29,7 @@ import java.io.FileReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 public class EffectParser {
@@ -45,7 +51,28 @@ public class EffectParser {
                 return;
             }
 
-            JsonElement effectsElem = element.getAsJsonObject().get("effects");
+            JsonObject root = element.getAsJsonObject();
+            LanguageTable languageTable = fluffy.getMessenger().getLanguageTable(Locale.US);
+
+            // Register all top-level string translation keys directly into language table
+            for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
+                String key = entry.getKey();
+                if (key.equals("effects")) continue;
+                if (entry.getValue().isJsonPrimitive() && entry.getValue().getAsJsonPrimitive().isString()) {
+                    String strVal = entry.getValue().getAsString();
+                    if (languageTable != null) {
+                        try {
+                            Component comp = MiniMessage.miniMessage().deserialize(strVal);
+                            ComponentBaseBuilder builder = new ComponentBaseBuilder(TranslationKey.of(key));
+                            builder.setComponentPart(ComponentType.CHAT, ComponentPart.of(comp));
+                            languageTable.addComponentBase(TranslationKey.of(key), builder.build());
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+
+            JsonElement effectsElem = root.get("effects");
             if (effectsElem != null && effectsElem.isJsonArray()) {
                 for (JsonElement jsonElement : effectsElem.getAsJsonArray()) {
                     if (jsonElement.isJsonObject()) {
@@ -108,12 +135,44 @@ public class EffectParser {
                 }
             }
 
+            String formattedKey = effectManager.getName() + "." + name.toLowerCase() + ".name";
+            String descKey = effectManager.getName() + "." + name.toLowerCase() + ".description";
+            LanguageTable languageTable = fluffy.getMessenger().getLanguageTable(Locale.US);
+            if (languageTable != null) {
+                if (obj.has("display-name") && obj.get("display-name").isJsonPrimitive()) {
+                    try {
+                        Component comp = MiniMessage.miniMessage().deserialize(obj.get("display-name").getAsString());
+                        ComponentBaseBuilder builder = new ComponentBaseBuilder(TranslationKey.of(formattedKey));
+                        builder.setComponentPart(ComponentType.CHAT, ComponentPart.of(comp));
+                        languageTable.addComponentBase(TranslationKey.of(formattedKey), builder.build());
+                    } catch (Exception ignored) {
+                    }
+                } else if (obj.has("title") && obj.get("title").isJsonPrimitive()) {
+                    try {
+                        Component comp = MiniMessage.miniMessage().deserialize(obj.get("title").getAsString());
+                        ComponentBaseBuilder builder = new ComponentBaseBuilder(TranslationKey.of(formattedKey));
+                        builder.setComponentPart(ComponentType.CHAT, ComponentPart.of(comp));
+                        languageTable.addComponentBase(TranslationKey.of(formattedKey), builder.build());
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (obj.has("description") && obj.get("description").isJsonPrimitive()) {
+                    try {
+                        Component comp = MiniMessage.miniMessage().deserialize(obj.get("description").getAsString());
+                        ComponentBaseBuilder builder = new ComponentBaseBuilder(TranslationKey.of(descKey));
+                        builder.setComponentPart(ComponentType.CHAT, ComponentPart.of(comp));
+                        languageTable.addComponentBase(TranslationKey.of(descKey), builder.build());
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
             return new ConfigurableEffect(
                     effects,
                     fluffy,
                     name,
-                    TranslationKey.of(effectManager.getName() + "." + name.toLowerCase() + ".name"),
-                    TranslationKey.of(effectManager.getName() + "." + name.toLowerCase() + ".description"),
+                    TranslationKey.of(formattedKey),
+                    TranslationKey.of(descKey),
                     ItemStack.of(material),
                     permission
             );

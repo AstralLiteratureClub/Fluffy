@@ -350,6 +350,9 @@ public class TNTDetection implements Listener {
                     return;
                 }
                 if (value instanceof OfflinePlayer attacker) {
+                    if (!fluffy.getCombatConfig().isTNTDetection()) {
+                        return;
+                    }
                     BeginCombatListener.handle(victim, attacker, null, CombatCause.TNT, null, event.getFinalDamage());
                     CombatTag combatTag = fluffy.getCombatManager().getLatest(victim);
                     if (combatTag == null) {

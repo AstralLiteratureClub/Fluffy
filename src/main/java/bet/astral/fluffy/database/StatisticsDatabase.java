@@ -87,6 +87,10 @@ public class StatisticsDatabase extends Connect {
                     statement.execute();
                 }
 
+                try (Statement statement = getConnection().createStatement()) {
+                    statement.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_stats_uniqueId ON stats(uniqueId)");
+                }
+
                 // Check and migrate existing tables to add any missing columns
                 Set<String> existingColumns = new HashSet<>();
                 try (Statement infoStatement = getConnection().createStatement();

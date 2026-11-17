@@ -98,6 +98,10 @@ public class AnchorDetection implements Listener {
 			return;
 		}
 
+		if (!fluffyCombat.getCombatConfig().isAnchorDetection()) {
+			return;
+		}
+
 		if (tag.owner==victim && !FluffyCombat.debug){
 			return;
 		}

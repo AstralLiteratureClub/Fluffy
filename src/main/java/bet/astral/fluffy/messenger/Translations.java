@@ -74,8 +74,8 @@ public class Translations {
 	public static final Translation HIT_EFFECT_MENU_RETURN = new Translation("hit-effect.menu.button.return").add(ComponentType.CHAT, text("<red>Return"));
 	public static final Translation HIT_EFFECT_MENU_CLOSE = new Translation("hit-effect.menu.button.close").add(ComponentType.CHAT, text("<red>Close"));
 
-	public static final Translation DEATH_EFFECT_CHOSEN = new Translation("death-effect.chosen").add(ComponentType.CHAT, text("You chose death effect: %effect%"));
-	public static final Translation DEATH_EFFECT_MENU_TITLE = new Translation("death-effect.menu.title").add(ComponentType.CHAT, text("Death Effects"));
+	public static final Translation DEATH_EFFECT_CHOSEN = new Translation("death-effect.chosen").add(ComponentType.CHAT, text("<yellow>You chose kill effect: %effect%"));
+	public static final Translation DEATH_EFFECT_MENU_TITLE = new Translation("death-effect.menu.title").add(ComponentType.CHAT, text("Kill Effects"));
 	public static final Translation DEATH_EFFECT_MENU_RETURN = new Translation("death-effect.menu.button.return").add(ComponentType.CHAT, text("<red>Return"));
 	public static final Translation DEATH_EFFECT_MENU_CLOSE = new Translation("death-effect.menu.button.close").add(ComponentType.CHAT, text("<red>Close"));
 
@@ -94,7 +94,7 @@ public class Translations {
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR_DESCRIPTION = new Translation("hit-effect.effect.damage-indicator.description").add(ComponentType.CHAT, text("<yellow>Hit effect: <red>-N ❤"));
 	public static final Translation HIT_EFFECT_DAMAGE_INDICATOR = new Translation("hit-effect.effect.damage-indicator").add(ComponentType.CHAT, text("<red>-%damage% ❤"));
 
-	public static final Translation COMMAND_DEATH_EFFECTS_DESCRIPTION = new Translation("commands.death-effects.description").add(ComponentType.CHAT, text("Opens the death effects cosmetic menu."));
+	public static final Translation COMMAND_DEATH_EFFECTS_DESCRIPTION = new Translation("commands.death-effects.description").add(ComponentType.CHAT, text("Opens the kill effects cosmetic menu."));
 	public static final Translation COMMAND_HIT_EFFECTS_DESCRIPTION = new Translation("commands.hit-effects.description").add(ComponentType.CHAT, text("Opens the hit effects cosmetic menu."));
 	public static final Translation COMMAND_ARROW_TRAILS_DESCRIPTION = new Translation("commands.arrow-trails.description").add(ComponentType.CHAT, text("Opens the arrow trails cosmetic menu."));
 	public static final Translation COMMAND_SPAWN_NPC_DESCRIPTION = new Translation("commands.spawn-npc.description").add(ComponentType.CHAT, text("Spawns a combat logger test NPC for the player."));

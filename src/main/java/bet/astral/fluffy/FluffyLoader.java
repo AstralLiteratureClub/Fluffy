@@ -20,9 +20,8 @@ public class FluffyLoader implements PluginLoader {
 	public static final String MORE_FOR_JAVA_VERSION = "1.0.2";
 	public static final String MESSAGE_MANAGER_VERSION = "2.4.1";
 	public static final String GUIMAN_VERSION = "1.3.1-3";
-//	public static final String CHAT_GAME_CORE_VERSION = "1.0.1";
 	public static final String CLOUD_PLUS_PLUS_VERSION = "1.3.0";
-	public static final String AURA_VERSION = "-SNAPSHOT";
+	public static final String AURA_VERSION = "1.1.1";
 	public static final String MORE_PERSISTENT_DATA_TYPES = "2.4.0";
 
 	@Contract(pure = true)

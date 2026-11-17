@@ -79,7 +79,7 @@ public class EffectMenu {
             builder.clickable(slot, Clickable.general(display, context -> {
                 if (effect.getPermission() != null && !player.hasPermission(effect.getPermission())) {
                     Component nameComp = fluffy.getMessenger().disablePrefixForNextParse().parseComponent(new MessageInfoBuilder(effect.getFormattedName()).build(), ComponentType.CHAT);
-                    fluffy.getMessenger().message(player, Translations.COSMETIC_NO_PERMISSION, Placeholder.of("effect", nameComp != null ? nameComp : Component.text(effect.getName())));
+                    fluffy.getMessenger().message(player, Translations.COSMETIC_NO_PERMISSION, Placeholder.of("effect", nameComp != null ? nameComp : Component.text(formatName(effect.getName()))));
                     return;
                 }
 
@@ -87,8 +87,8 @@ public class EffectMenu {
                 PlaceholderList placeholders = new PlaceholderList();
                 Component name = fluffy.getMessenger().disablePrefixForNextParse().parseComponent(new MessageInfoBuilder(effect.getFormattedName()).build(), ComponentType.CHAT);
                 Component description = fluffy.getMessenger().disablePrefixForNextParse().parseComponent(new MessageInfoBuilder(effect.getDescription()).build(), ComponentType.CHAT);
-                placeholders.add("effect", name != null ? name : Component.text(effect.getFormattedName().getKey()));
-                placeholders.add("description", description != null ? description : Component.text(effect.getDescription().getKey()));
+                placeholders.add("effect", name != null ? name : Component.text(formatName(effect.getName())));
+                placeholders.add("description", description != null ? description : Component.text(""));
                 fluffy.getMessenger().message(player, effectChosenTranslation, placeholders);
 
                 // Refresh menu to update selected indicator
@@ -106,5 +106,17 @@ public class EffectMenu {
         }
 
         builder.build().open(player);
+    }
+
+    private static String formatName(String name) {
+        if (name == null || name.isEmpty()) return "";
+        String[] parts = name.split("[-_]");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1).toLowerCase());
+        }
+        return sb.toString();
     }
 }

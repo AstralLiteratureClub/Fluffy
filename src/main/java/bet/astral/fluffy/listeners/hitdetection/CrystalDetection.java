@@ -82,6 +82,10 @@ public class CrystalDetection implements Listener {
 			return;
 		}
 
+		if (!fluffy.getCombatConfig().isCrystalDetection()) {
+			return;
+		}
+
 		if (attacker.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
 		}

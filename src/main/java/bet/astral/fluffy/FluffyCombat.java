@@ -23,6 +23,7 @@ import bet.astral.messenger.v2.source.source.LanguageSource;
 import bet.astral.messenger.v2.source.source.gson.GsonLanguageSource;
 import bet.astral.messenger.v3.minecraft.paper.PaperMessenger;
 import bet.astral.more4j.tuples.Pair;
+import com.google.gson.*;
 import com.jeff_media.armorequipevent.ArmorEquipEvent;
 import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfoList;
@@ -412,21 +413,25 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         }
     }
 
-    void registerDefaultListeners() {
-        ClassGraph classGraph = new ClassGraph().acceptPackages("bet.astral.fluffy.listeners").enableAllInfo();
-        ScanResult result = classGraph.scan();
-        ClassInfoList classInfo = result.getClassesImplementing(Listener.class.getName());
+    private final java.util.Set<Class<?>> registeredListenerClasses = new java.util.HashSet<>();
 
+    void registerDefaultListeners() {
         try {
+            ClassGraph classGraph = new ClassGraph()
+                    .overrideClassLoaders(getClass().getClassLoader(), FluffyCombat.class.getClassLoader(), Thread.currentThread().getContextClassLoader())
+                    .acceptPackages("bet.astral.fluffy.listeners")
+                    .enableAllInfo();
+            ScanResult result = classGraph.scan();
+            ClassInfoList classInfo = result.getClassesImplementing(Listener.class.getName());
+
             List<String> classes = classInfo.getNames();
             for (String clazzName : classes) {
-                Class<?> clazz = null;
                 try {
-                    clazz = Class.forName(clazzName);
-                    if (clazz.isAnnotationPresent(IgnoreRegistration.class)) {
+                    Class<?> clazz = Class.forName(clazzName, true, getClass().getClassLoader());
+                    if (clazz.isAnnotationPresent(IgnoreRegistration.class) || clazz.isInterface() || java.lang.reflect.Modifier.isAbstract(clazz.getModifiers())) {
                         continue;
                     }
-                    if (clazz.isInterface()) {
+                    if (registeredListenerClasses.contains(clazz)) {
                         continue;
                     }
                     Listener listener = null;
@@ -443,22 +448,56 @@ public class FluffyCombat extends JavaPlugin implements Listener {
                     }
 
                     registerListeners(listener);
-
-                } catch (ClassNotFoundException e) {
-                    throw new RuntimeException("Couldn't find class " + clazzName + " when trying to register listeners", e);
-                } catch (InvocationTargetException e) {
-                    throw new RuntimeException("Couldn't invoke constructor of " + clazzName + " when trying to register listeners", e);
-                } catch (InstantiationException e) {
-                    throw new RuntimeException("Couldn't couldn't create a new instance of class " + clazzName + " when trying to register listeners", e);
-                } catch (IllegalAccessException e) {
-                    throw new RuntimeException("Couldn't access constructor in class " + clazzName + " when trying to register listeners", e);
-                } catch (NoSuchMethodException e) {
-                    throw new RuntimeException("Couldn't find constructor in class " + clazzName + " when trying to register listeners", e);
+                } catch (Exception e) {
+                    getComponentLogger().warn("Failed to register listener {}: {}", clazzName, e.getMessage());
                 }
             }
-        } catch (RuntimeException e) {
-            getComponentLogger().error("Couldn't register listeners when trying to initialize fluffy! Shutting down the plugin.", e);
-            getServer().getPluginManager().disablePlugin(this);
+        } catch (Exception e) {
+            getComponentLogger().error("Couldn't scan listeners via ClassGraph", e);
+        }
+
+        registerFallbackListeners();
+    }
+
+    private void registerFallbackListeners() {
+        Class<?>[] fallback = new Class<?>[]{
+                bet.astral.fluffy.listeners.cosmetics.ArrowTrailListener.class,
+                bet.astral.fluffy.listeners.cosmetics.DeathEffectListener.class,
+                bet.astral.fluffy.listeners.cosmetics.HitEffectListener.class,
+                bet.astral.fluffy.listeners.combat.BeginCombatListener.class,
+                bet.astral.fluffy.listeners.combat.end.CombatEndListener.class,
+                bet.astral.fluffy.listeners.ArmorChangeListener.class,
+                bet.astral.fluffy.listeners.ConnectionListener.class,
+                bet.astral.fluffy.listeners.DeathListener.class,
+                bet.astral.fluffy.listeners.combat.BreakCombatTaggedBlockListener.class,
+                bet.astral.fluffy.listeners.combat.ExecuteCommandWhileInCombatListener.class,
+                bet.astral.fluffy.listeners.combat.QuitWhileInCombatListener.class,
+                bet.astral.fluffy.listeners.combat.mobility.ElytraWhileInCombatListener.class,
+                bet.astral.fluffy.listeners.combat.mobility.FlightWhileInCombatListener.class,
+                bet.astral.fluffy.listeners.combat.mobility.TridentWhileInCombatListener.class,
+                bet.astral.fluffy.listeners.region.RegionWallListener.class
+        };
+        for (Class<?> clazz : fallback) {
+            if (registeredListenerClasses.contains(clazz)) {
+                continue;
+            }
+            try {
+                Listener listener = null;
+                if (isFluffyConstructorListener(clazz)) {
+                    Constructor<?> constructor = clazz.getConstructor(FluffyCombat.class);
+                    constructor.setAccessible(true);
+                    listener = (Listener) constructor.newInstance(this);
+                } else if (isEmptyConstructorListener(clazz)) {
+                    Constructor<?> constructor = clazz.getConstructor();
+                    constructor.setAccessible(true);
+                    listener = (Listener) constructor.newInstance();
+                }
+                if (listener != null) {
+                    registerListeners(listener);
+                }
+            } catch (Exception e) {
+                getComponentLogger().warn("Could not register fallback listener {}: {}", clazz.getName(), e.getMessage());
+            }
         }
     }
 
@@ -485,6 +524,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
             if (list == null) {
                 continue;
             }
+            registeredListenerClasses.add(list.getClass());
             getServer().getPluginManager().registerEvents(list, this);
         }
     }
@@ -502,6 +542,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
         // Reload configuration
         configuration = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "config.yml"));
+        debug = getConfig().getBoolean("debug", false);
 
         // Reload the plugin config
         if (combatConfig == null) {
@@ -509,6 +550,11 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         } else {
             combatConfig.reload(getConfig());
         }
+
+        if (cooldownManager != null) {
+            cooldownManager.loadCooldowns();
+        }
+
         // Clear registry to allow new registry of effects, then parse each cosmetics file
         for (EffectManager effectManager : getEffectManagers()) {
             effectManager.clearRegistry();
@@ -527,7 +573,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         messenger.getLanguages().clear();
 
         // Register new US language source
-        registerGsonLanguageSource("/messages/en_us.json");
+        registerGsonLanguageSource("messages/en_us.json");
 
         // Load all core translations
         messenger.loadTranslations(Translations.class);
@@ -544,6 +590,9 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     }
 
     void registerGsonLanguageSource(String path) {
+        if (path.startsWith("/") || path.startsWith("\\")) {
+            path = path.substring(1);
+        }
         File file = new File(getDataFolder(), path);
         if (!file.exists()) {
             return;
@@ -584,6 +633,8 @@ public class FluffyCombat extends JavaPlugin implements Listener {
             File file = loadResourceToFile("/upload/" + fileName, ending, new File(getDataFolder(), fileName + "." + ending), true);
             if (ending.matches("(?i)yml") || ending.matches("(?i)yaml")) {
                 loadConfig(getConfig(fileTemp), getConfig(file), file);
+            } else if (ending.matches("(?i)json")) {
+                loadJson(fileTemp, file);
             }
         }
     }
@@ -597,6 +648,72 @@ public class FluffyCombat extends JavaPlugin implements Listener {
             config.save(file);
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void loadJson(File tempFile, File targetFile) {
+        if (!tempFile.exists() || !targetFile.exists()) {
+            return;
+        }
+        try {
+            Gson gson = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+            JsonObject tempObj;
+            try (java.io.FileReader reader = new java.io.FileReader(tempFile)) {
+                tempObj = gson.fromJson(reader, JsonObject.class);
+            }
+            if (tempObj == null) {
+                return;
+            }
+
+            JsonObject targetObj;
+            try (java.io.FileReader reader = new java.io.FileReader(targetFile)) {
+                targetObj = gson.fromJson(reader, JsonObject.class);
+            }
+            if (targetObj == null) {
+                targetObj = new JsonObject();
+            }
+
+            boolean modified = false;
+            for (Map.Entry<String, JsonElement> entry : tempObj.entrySet()) {
+                String key = entry.getKey();
+                if (key.equals("effects")) {
+                    if (!targetObj.has("effects")) {
+                        targetObj.add("effects", entry.getValue());
+                        modified = true;
+                    } else if (entry.getValue().isJsonArray() && targetObj.get("effects").isJsonArray()) {
+                        JsonArray targetArray = targetObj.getAsJsonArray("effects");
+                        JsonArray tempArray = entry.getValue().getAsJsonArray();
+                        Set<String> existingNames = new HashSet<>();
+                        for (JsonElement el : targetArray) {
+                            if (el.isJsonObject() && el.getAsJsonObject().has("name")) {
+                                existingNames.add(el.getAsJsonObject().get("name").getAsString().toLowerCase());
+                            }
+                        }
+                        for (JsonElement el : tempArray) {
+                            if (el.isJsonObject() && el.getAsJsonObject().has("name")) {
+                                String effName = el.getAsJsonObject().get("name").getAsString().toLowerCase();
+                                if (!existingNames.contains(effName)) {
+                                    targetArray.add(el);
+                                    existingNames.add(effName);
+                                    modified = true;
+                                }
+                            }
+                        }
+                    }
+                } else if (!targetObj.has(key)) {
+                    targetObj.add(key, entry.getValue());
+                    modified = true;
+                }
+            }
+
+            if (modified) {
+                try (java.io.FileWriter writer = new java.io.FileWriter(targetFile)) {
+                    gson.toJson(targetObj, writer);
+                    writer.flush();
+                }
+            }
+        } catch (Exception e) {
+            getComponentLogger().warn("Failed to merge defaults for JSON file {}: {}", targetFile.getName(), e.getMessage());
         }
     }
 

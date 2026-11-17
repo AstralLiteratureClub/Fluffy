@@ -4,6 +4,7 @@ import bet.astral.aura.api.color.VanillaGlowColor;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatTag;
 import lombok.Getter;
+import lombok.Setter;
 import net.kyori.adventure.util.TriState;
 import org.apache.commons.lang3.EnumUtils;
 import org.bukkit.NamespacedKey;
@@ -13,10 +14,16 @@ import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 @Getter
+@Setter
 public class CombatConfig {
 	private final FluffyCombat fluffy;
 
@@ -126,9 +133,6 @@ public class CombatConfig {
 		combatGlowLatest = EnumUtils.getEnumIgnoreCase(VanillaGlowColor.class, configuration.getString("glowing.latest.color"), VanillaGlowColor.RED);
 		combatGlowAllTagged = EnumUtils.getEnumIgnoreCase(VanillaGlowColor.class, configuration.getString("glowing.regular.color"), VanillaGlowColor.GOLD);
 		combatGlowTagRejoin = EnumUtils.getEnumIgnoreCase(VanillaGlowColor.class, configuration.getString("glowing.combat-log.color"), VanillaGlowColor.BLUE);
-		combatGlowLatest = null;//ShineColor.RED;
-		combatGlowAllTagged = null;//ShineColor.GRAY;
-		combatGlowTagRejoin = null;//ShineColor.GOLD;
 
 		isCommandsDisabled = configuration.getBoolean("commands.combat.enabled", true);
 		commandsToDisable = configuration.getStringList("commands.combat.disabled-list");
@@ -192,6 +196,134 @@ public class CombatConfig {
 
 	public FluffyCombat fluffy() {
 		return fluffy;
+	}
+
+	public static final Map<String, String> FIELD_TO_YAML_PATH = new HashMap<>();
+	static {
+		FIELD_TO_YAML_PATH.put("ticks", "time");
+		FIELD_TO_YAML_PATH.put("isCustomCooldowns", "cooldowns.enabled");
+		FIELD_TO_YAML_PATH.put("isResetCooldownsOnDeath", "cooldowns.reset-on-combat-end");
+		FIELD_TO_YAML_PATH.put("combatLogAction", "combat-log.quit.action");
+		FIELD_TO_YAML_PATH.put("combatLogRejoinTicks", "combat-log.join.rejoin-ticks");
+		FIELD_TO_YAML_PATH.put("isCombatLogDiscordEnabled", "combat-log.quit.discord-dms.enabled");
+		FIELD_TO_YAML_PATH.put("combatLogDiscordNPCSpawn", "combat-log.quit.discord-dms.npc.spawn");
+		FIELD_TO_YAML_PATH.put("combatLogDiscordNPCDeath", "combat-log.quit.discord-dms.npc.death");
+		FIELD_TO_YAML_PATH.put("combatLogDiscordNPCSurvive", "combat-log.quit.discord-dms.npc.survive");
+		FIELD_TO_YAML_PATH.put("combatLogDiscordKillMessage", "combat-log.quit.discord-dms.death");
+		FIELD_TO_YAML_PATH.put("combatLogDiscordNoneMessage", "combat-log.quit.discord-dms.none");
+		FIELD_TO_YAML_PATH.put("isCombatLogKillTotemBypass", "combat-log.quit.kill.totem-bypass");
+		FIELD_TO_YAML_PATH.put("combatLogKillTotemBypassAmount", "combat-log.quit.kill.totems-to-bypass");
+		FIELD_TO_YAML_PATH.put("isCombatLogKillKeepItem", "combat-log.quit.kill.keep-items");
+		FIELD_TO_YAML_PATH.put("isCombatLogKillKeepExp", "combat-log.quit.kill.keep-experience");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCArmor", "combat-log.quit.npc.equip-armor");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCAttackAI", "combat-log.quit.npc.attack-others");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCKnockback", "combat-log.quit.npc.knockback");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCDamageCombatReset", "combat-log.quit.npc.damage.restart-combat");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCDeathKeepItems", "combat-log.quit.npc.death.keep-items");
+		FIELD_TO_YAML_PATH.put("isCombatLogNPCDeathKeepExperience", "combat-log.quit.npc.death.keep-experience");
+		FIELD_TO_YAML_PATH.put("isCombatGlow", "glowing.enabled");
+		FIELD_TO_YAML_PATH.put("isCombatGlowLatest", "glowing.latest.enabled");
+		FIELD_TO_YAML_PATH.put("isCombatGlowAllTagged", "glowing.regular.enabled");
+		FIELD_TO_YAML_PATH.put("isCombatGlowCombatLogRejoin", "glowing.combat-log.enabled");
+		FIELD_TO_YAML_PATH.put("combatGlowLatest", "glowing.latest.color");
+		FIELD_TO_YAML_PATH.put("combatGlowAllTagged", "glowing.regular.color");
+		FIELD_TO_YAML_PATH.put("combatGlowTagRejoin", "glowing.combat-log.color");
+		FIELD_TO_YAML_PATH.put("isCommandsDisabled", "commands.combat.enabled");
+		FIELD_TO_YAML_PATH.put("elytraMode", "elytra.allow-in-combat");
+		FIELD_TO_YAML_PATH.put("isElytraBoostAllowed", "elytra.rocket-boost.allow-in-combat");
+		FIELD_TO_YAML_PATH.put("isTridentBoostAllowed", "trident.riptide.allow-in-combat");
+		FIELD_TO_YAML_PATH.put("isAnchorDetection", "anchors.begin-combat");
+		FIELD_TO_YAML_PATH.put("isBedDetection", "beds.begin-combat");
+		FIELD_TO_YAML_PATH.put("isCrystalDetection", "crystals.begin-combat");
+		FIELD_TO_YAML_PATH.put("isTNTDetection", "tnt.begin-combat");
+		FIELD_TO_YAML_PATH.put("isPotionStartCombat", "potions.begin-combat.enabled");
+		FIELD_TO_YAML_PATH.put("isSplashPotionDetection", "potions.begin-combat.splash");
+		FIELD_TO_YAML_PATH.put("isLingeringPotionDetection", "potions.begin-combat.lingering");
+		FIELD_TO_YAML_PATH.put("isDispenserLingeringPotionCombat", "potions.begin-combat.block-sources.dispenser.lingering");
+		FIELD_TO_YAML_PATH.put("isDispenserSplashPotionCombat", "potions.begin-combat.block-sources.dispenser.splash");
+		FIELD_TO_YAML_PATH.put("flightMode", "flight.flight-mode");
+		FIELD_TO_YAML_PATH.put("flightTicks", "flight.allow-flight-time");
+		FIELD_TO_YAML_PATH.put("isArmorChangeAllowed", "armor-change.allow-armor-change");
+		FIELD_TO_YAML_PATH.put("isArmorHotSwapAllowed", "armor-change.allow-hotbar-swap");
+		FIELD_TO_YAML_PATH.put("isArmorHotBarEquipAllowed", "armor-change.allow-hotbar-equip");
+	}
+
+	public Object toggleField(String fieldName) throws Exception {
+		Field field = getClass().getDeclaredField(fieldName);
+		field.setAccessible(true);
+		Class<?> type = field.getType();
+		Object current = field.get(this);
+		Object nextVal;
+
+		if (type == boolean.class || type == Boolean.class) {
+			boolean curBool = current != null && (Boolean) current;
+			nextVal = !curBool;
+			field.set(this, nextVal);
+		} else if (type.isEnum()) {
+			Object[] constants = type.getEnumConstants();
+			if (constants != null && constants.length > 0) {
+				int idx = -1;
+				for (int i = 0; i < constants.length; i++) {
+					if (constants[i].equals(current)) {
+						idx = i;
+						break;
+					}
+				}
+				nextVal = constants[(idx + 1) % constants.length];
+				field.set(this, nextVal);
+			} else {
+				return current;
+			}
+		} else {
+			return current;
+		}
+
+		saveFieldToConfig(fieldName, nextVal);
+		return nextVal;
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public Object setField(String fieldName, String rawValue) throws Exception {
+		Field field = getClass().getDeclaredField(fieldName);
+		field.setAccessible(true);
+		Class<?> type = field.getType();
+		Object parsedVal;
+
+		if (type == boolean.class || type == Boolean.class) {
+			parsedVal = Boolean.parseBoolean(rawValue);
+		} else if (type == int.class || type == Integer.class) {
+			parsedVal = Integer.parseInt(rawValue);
+		} else if (type == double.class || type == Double.class) {
+			parsedVal = Double.parseDouble(rawValue);
+		} else if (type == long.class || type == Long.class) {
+			parsedVal = Long.parseLong(rawValue);
+		} else if (type.isEnum()) {
+			parsedVal = EnumUtils.getEnumIgnoreCase((Class<? extends Enum>) type, rawValue);
+			if (parsedVal == null) {
+				throw new IllegalArgumentException("Invalid enum constant: " + rawValue);
+			}
+		} else if (type == String.class) {
+			parsedVal = rawValue;
+		} else {
+			throw new UnsupportedOperationException("Cannot set type: " + type.getSimpleName());
+		}
+
+		field.set(this, parsedVal);
+		saveFieldToConfig(fieldName, parsedVal);
+		return parsedVal;
+	}
+
+	public void saveFieldToConfig(String fieldName, Object val) {
+		String yamlPath = FIELD_TO_YAML_PATH.get(fieldName);
+		if (yamlPath != null) {
+			Object saveVal = val instanceof Enum<?> e ? e.name() : val;
+			fluffy.getConfig().set(yamlPath, saveVal);
+			try {
+				fluffy.getConfig().save(new File(fluffy.getDataFolder(), "config.yml"));
+			} catch (IOException e) {
+				fluffy.getComponentLogger().warn("Failed to save config.yml: {}", e.getMessage());
+			}
+		}
 	}
 
 	public enum CombatLogAction {

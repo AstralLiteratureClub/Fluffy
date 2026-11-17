@@ -15,20 +15,24 @@ import org.incendo.cloud.permission.Permission;
 public class DeathEffectsCommand extends FluffyCommand {
     public DeathEffectsCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
         super(registerer, commandManager);
-        // Standalone command: /death-effects (alias /deatheffects)
-        command("death-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
-                b -> b.permission(Permission.of("fluffy.death-effects"))
-                        .senderType(Player.class)
-                        .handler(this::handle), "deatheffects").register();
+        Permission perm = Permission.anyOf(Permission.of("fluffy.kill-effects"), Permission.of("fluffy.death-effects"));
 
-        // Subcommand: /fluffy death-effects
-        command(root, "death-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
-                b -> b.permission(Permission.of("fluffy.death-effects"))
+        // Standalone command: /kill-effects (aliases: /killeffects, /kill-effect, /killeffect, /death-effects, /deatheffects)
+        command("kill-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
+                b -> b.permission(perm)
                         .senderType(Player.class)
-                        .handler(this::handle)).register();
+                        .handler(this::handle),
+                "killeffects", "kill-effect", "killeffect", "death-effects", "deatheffects").register();
+
+        // Subcommand: /fluffy kill-effects
+        command(root, "kill-effects", Translations.COMMAND_DEATH_EFFECTS_DESCRIPTION,
+                b -> b.permission(perm)
+                        .senderType(Player.class)
+                        .handler(this::handle),
+                "killeffects", "kill-effect", "killeffect", "death-effects", "deatheffects").register();
     }
 
-    private void handle(@NonNull CommandContext<? extends Player> handler){
+    private void handle(@NonNull CommandContext<? extends Player> handler) {
         Player player = handler.sender();
         fluffy().getDeathEffectManager().getMenu().open(player);
     }
