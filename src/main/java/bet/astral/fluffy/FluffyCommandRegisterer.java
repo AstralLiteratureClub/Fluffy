@@ -45,6 +45,16 @@ public class FluffyCommandRegisterer implements BootstrapCommandRegisterer<Comma
 				.builder(new CommandSourceStackToCommandSenderMapper())
 				.executionCoordinator(ExecutionCoordinator.asyncCoordinator())
 				.buildBootstrapped(context);
+
+		org.incendo.cloud.minecraft.extras.MinecraftExceptionHandler.<CommandSender>createNative()
+				.defaultHandlers()
+				.registerTo(commandManager);
+
+		commandManager.exceptionController().registerHandler(org.incendo.cloud.exception.NoSuchCommandException.class, ctx -> {
+			CommandSender sender = ctx.context().sender();
+			sender.sendMessage(net.kyori.adventure.text.Component.text("Unknown command: " + ctx.exception().suppliedCommand(), net.kyori.adventure.text.format.NamedTextColor.RED));
+		});
+
 		this.messenger = messenger;
 		this.bootstrapContext = context;
 		try {

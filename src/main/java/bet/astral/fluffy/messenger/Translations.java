@@ -247,6 +247,18 @@ public class Translations {
 	public static final Translation LEADERBOARD_UNKNOWN_TYPE = new Translation("leaderboards.unknown-type").add(ComponentType.CHAT, text("<red>Unknown leaderboard type: <white>%type%<red>. Available types: <white>%types%"));
 	public static final Translation COMMAND_LEADERBOARD_DESCRIPTION = new Translation("commands.leaderboard.description").add(ComponentType.CHAT, text("Views top statistics leaderboards."));
 	public static final Translation COMMAND_LEADERBOARD_ADMIN_DESCRIPTION = new Translation("commands.leaderboard.admin.description").add(ComponentType.CHAT, text("Manages leaderboard holograms."));
+	public static final Translation LEADERBOARD_HELP = new Translation("leaderboards.help").add(ComponentType.CHAT,
+			text("<yellow><bold>Leaderboard Commands:</bold></yellow>").appendNewline(),
+			text("<yellow>/leaderboard <type></yellow> <gray>- View top leaderboard for a statistic").appendNewline(),
+			text("<yellow>Available types: <white>%types%")
+	);
+	public static final Translation LEADERBOARD_ADMIN_HELP = new Translation("leaderboards.admin.help").add(ComponentType.CHAT,
+			text("<yellow><bold>Leaderboard Admin Commands:</bold></yellow>").appendNewline(),
+			text("<yellow>/leaderboard admin set <name> <type></yellow> <gray>- Create or update a leaderboard hologram").appendNewline(),
+			text("<yellow>/leaderboard admin remove <name></yellow> <gray>- Remove a leaderboard hologram").appendNewline(),
+			text("<yellow>/leaderboard admin list</yellow> <gray>- List all leaderboard holograms").appendNewline(),
+			text("<yellow>/leaderboard admin update [name]</yellow> <gray>- Force immediate hologram refresh")
+	);
 
 
 	public static Collection<bet.astral.messenger.v2.translation.Translation> getTranslations(){

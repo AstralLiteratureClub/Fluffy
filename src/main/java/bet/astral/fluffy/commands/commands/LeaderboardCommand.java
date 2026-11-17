@@ -3,6 +3,7 @@ package bet.astral.fluffy.commands.commands;
 import bet.astral.cloudplusplus.annotations.Cloud;
 import bet.astral.fluffy.FluffyCommandRegisterer;
 import bet.astral.fluffy.commands.FluffyCommand;
+import bet.astral.fluffy.commands.arguments.LeaderboardTypeParser;
 import bet.astral.fluffy.leaderboard.HologramLeaderboard;
 import bet.astral.fluffy.leaderboard.LeaderboardType;
 import bet.astral.fluffy.messenger.Translations;
@@ -25,117 +26,100 @@ public class LeaderboardCommand extends FluffyCommand {
     public LeaderboardCommand(FluffyCommandRegisterer registerer, PaperCommandManager.Bootstrapped<CommandSender> commandManager) {
         super(registerer, commandManager);
 
-        // 1. Root /leaderboard [type] (aliases /lb, /top, /leaderboards)
-        command("leaderboard", Translations.COMMAND_LEADERBOARD_DESCRIPTION,
+        // 1. Root standalone command: /leaderboard (aliases: /lb, /top, /leaderboards)
+        RegistrableCommand<? extends CommandSender> lbRoot = command("leaderboard", Translations.COMMAND_LEADERBOARD_DESCRIPTION,
                 b -> b.permission(Permission.of("fluffy.leaderboard"))
-                        .optional(StringParser.<CommandSender>stringComponent().name("type")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> LeaderboardType.getSuggestions())))
-                        .handler(this::handleView),
+                        .handler(this::handleHelp),
                 "lb", "top", "leaderboards"
-        ).register();
+        );
+        lbRoot.register();
 
-        // 2. /leaderboard admin ...
-        command("leaderboard", Description.of("Set a leaderboard hologram"),
-                b -> b.literal("admin")
-                        .literal("set")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
-                        .required(StringParser.<CommandSender>stringComponent().name("name"))
-                        .required(StringParser.<CommandSender>stringComponent().name("type")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> LeaderboardType.getSuggestions())))
-                        .handler(this::handleAdminSet),
-                "lb", "top", "leaderboards"
-        ).register();
-
-        command("leaderboard", Description.of("Remove a leaderboard hologram"),
-                b -> b.literal("admin")
-                        .literal("remove")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
-                        .required(StringParser.<CommandSender>stringComponent().name("name")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> fluffy().getLeaderboardManager().getHologramNames())))
-                        .handler(this::handleAdminRemove),
-                "lb", "top", "leaderboards"
-        ).register();
-
-        command("leaderboard", Description.of("List all leaderboard holograms"),
-                b -> b.literal("admin")
-                        .literal("list")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
-                        .handler(this::handleAdminList),
-                "lb", "top", "leaderboards"
-        ).register();
-
-        command("leaderboard", Description.of("Update leaderboard hologram(s)"),
-                b -> b.literal("admin")
-                        .literal("update")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
-                        .optional(StringParser.<CommandSender>stringComponent().name("name")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> fluffy().getLeaderboardManager().getHologramNames())))
-                        .handler(this::handleAdminUpdate),
-                "lb", "top", "leaderboards"
-        ).register();
-
-        // 3. /fluffy leaderboard [type]
-        command(root, "leaderboard", Translations.COMMAND_LEADERBOARD_DESCRIPTION,
+        // /leaderboard <type>
+        command(lbRoot, (String) null, Description.of("Views leaderboard for a statistic"),
                 b -> b.permission(Permission.of("fluffy.leaderboard"))
-                        .optional(StringParser.<CommandSender>stringComponent().name("type")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> LeaderboardType.getSuggestions())))
+                        .required(LeaderboardTypeParser.<CommandSender>leaderboardTypeComponent().name("type"))
                         .handler(this::handleView)
         ).register();
 
-        command(root, "leaderboard", Description.of("Leaderboard admin commands"),
-                b -> b.literal("admin")
-                        .literal("set")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
+        // 2. /leaderboard admin ...
+        RegistrableCommand<? extends CommandSender> adminRoot = command(lbRoot, "admin", Translations.COMMAND_LEADERBOARD_ADMIN_DESCRIPTION,
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
+                        .handler(this::handleAdminHelp)
+        );
+        adminRoot.register();
+
+        registerAdminSubcommands(adminRoot);
+
+        // 3. Under /fluffy leaderboard ...
+        RegistrableCommand<? extends CommandSender> fluffyLb = command(root, "leaderboard", Translations.COMMAND_LEADERBOARD_DESCRIPTION,
+                b -> b.permission(Permission.of("fluffy.leaderboard"))
+                        .handler(this::handleHelp)
+        );
+        fluffyLb.register();
+
+        // /fluffy leaderboard <type>
+        command(fluffyLb, (String) null, Description.of("Views leaderboard for a statistic"),
+                b -> b.permission(Permission.of("fluffy.leaderboard"))
+                        .required(LeaderboardTypeParser.<CommandSender>leaderboardTypeComponent().name("type"))
+                        .handler(this::handleView)
+        ).register();
+
+        RegistrableCommand<? extends CommandSender> fluffyAdmin = command(fluffyLb, "admin", Translations.COMMAND_LEADERBOARD_ADMIN_DESCRIPTION,
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
+                        .handler(this::handleAdminHelp)
+        );
+        fluffyAdmin.register();
+
+        registerAdminSubcommands(fluffyAdmin);
+    }
+
+    private void registerAdminSubcommands(RegistrableCommand<? extends CommandSender> adminBase) {
+        // admin set <name> <type>
+        command(adminBase, "set", Description.of("Set a leaderboard hologram at your location"),
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
                         .required(StringParser.<CommandSender>stringComponent().name("name"))
-                        .required(StringParser.<CommandSender>stringComponent().name("type")
-                                .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> LeaderboardType.getSuggestions())))
+                        .required(LeaderboardTypeParser.<CommandSender>leaderboardTypeComponent().name("type"))
                         .handler(this::handleAdminSet)
         ).register();
 
-        command(root, "leaderboard", Description.of("Leaderboard admin commands"),
-                b -> b.literal("admin")
-                        .literal("remove")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
+        // admin remove <name>
+        command(adminBase, "remove", Description.of("Remove a leaderboard hologram"),
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
                         .required(StringParser.<CommandSender>stringComponent().name("name")
                                 .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> fluffy().getLeaderboardManager().getHologramNames())))
                         .handler(this::handleAdminRemove)
         ).register();
 
-        command(root, "leaderboard", Description.of("Leaderboard admin commands"),
-                b -> b.literal("admin")
-                        .literal("list")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
+        // admin list
+        command(adminBase, "list", Description.of("List all registered leaderboard holograms"),
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
                         .handler(this::handleAdminList)
         ).register();
 
-        command(root, "leaderboard", Description.of("Leaderboard admin commands"),
-                b -> b.literal("admin")
-                        .literal("update")
-                        .permission(Permission.of("fluffy.leaderboard.admin"))
+        // admin update [name]
+        command(adminBase, "update", Description.of("Update leaderboard hologram(s) immediately"),
+                b -> b.permission(Permission.of("fluffy.leaderboard.admin"))
                         .optional(StringParser.<CommandSender>stringComponent().name("name")
                                 .suggestionProvider(SuggestionProvider.blockingStrings((ctx, input) -> fluffy().getLeaderboardManager().getHologramNames())))
                         .handler(this::handleAdminUpdate)
         ).register();
     }
 
+    private void handleHelp(@NonNull CommandContext<? extends CommandSender> context) {
+        CommandSender sender = context.sender();
+        messenger.message(sender, Translations.LEADERBOARD_HELP,
+                Placeholder.of("types", String.join(", ", LeaderboardType.getSuggestions()))
+        );
+    }
+
+    private void handleAdminHelp(@NonNull CommandContext<? extends CommandSender> context) {
+        CommandSender sender = context.sender();
+        messenger.message(sender, Translations.LEADERBOARD_ADMIN_HELP);
+    }
+
     private void handleView(@NonNull CommandContext<? extends CommandSender> context) {
         CommandSender sender = context.sender();
-        String typeStr = context.<String>optional("type").orElse(null);
-        if (typeStr == null) {
-            sender.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()
-                    .deserialize("<yellow>Usage: <white>/leaderboard <" + String.join("|", LeaderboardType.getSuggestions()) + ">"));
-            return;
-        }
-
-        LeaderboardType type = LeaderboardType.parse(typeStr);
-        if (type == null) {
-            messenger.message(sender, Translations.LEADERBOARD_UNKNOWN_TYPE,
-                    Placeholder.of("type", typeStr),
-                    Placeholder.of("types", String.join(", ", LeaderboardType.getSuggestions()))
-            );
-            return;
-        }
-
+        LeaderboardType type = context.get("type");
         fluffy().getLeaderboardManager().renderLeaderboard(type, false).thenAccept(sender::sendMessage);
     }
 
@@ -147,15 +131,7 @@ public class LeaderboardCommand extends FluffyCommand {
         }
 
         String name = context.get("name");
-        String typeStr = context.get("type");
-        LeaderboardType type = LeaderboardType.parse(typeStr);
-        if (type == null) {
-            messenger.message(sender, Translations.LEADERBOARD_UNKNOWN_TYPE,
-                    Placeholder.of("type", typeStr),
-                    Placeholder.of("types", String.join(", ", LeaderboardType.getSuggestions()))
-            );
-            return;
-        }
+        LeaderboardType type = context.get("type");
 
         fluffy().getLeaderboardManager().createOrUpdateHologram(name, type, player.getLocation());
         messenger.message(sender, Translations.LEADERBOARD_ADMIN_SET_SUCCESS,
