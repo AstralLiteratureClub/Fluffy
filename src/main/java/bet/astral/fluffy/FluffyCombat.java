@@ -480,7 +480,8 @@ public class FluffyCombat extends JavaPlugin implements Listener {
                 bet.astral.fluffy.listeners.combat.mobility.ElytraWhileInCombatListener.class,
                 bet.astral.fluffy.listeners.combat.mobility.FlightWhileInCombatListener.class,
                 bet.astral.fluffy.listeners.combat.mobility.TridentWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.region.RegionWallListener.class
+                bet.astral.fluffy.listeners.region.RegionWallListener.class,
+                bet.astral.fluffy.listeners.PickupPriorityListener.class
         };
         for (Class<?> clazz : fallback) {
             if (registeredListenerClasses.contains(clazz)) {

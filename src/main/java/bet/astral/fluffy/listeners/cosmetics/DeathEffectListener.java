@@ -65,7 +65,7 @@ public class DeathEffectListener implements Listener {
         Location deathLoc = victim.getLocation().clone().add(0, 0.5, 0);
 
         PlaceholderList placeholders = new PlaceholderList();
-        placeholders.add("total-damage", event.getAttackerDamageDealt());
+        placeholders.add("total-damage", event.getDamagerDamageDealt());
         placeholders.addAll(Placeholders.combatPlaceholders(victim, event.getDamager(), event.getCombatCause(), event.getItemStack()));
         TranslationTextEffectData effectData = new TranslationTextEffectData(placeholders);
 

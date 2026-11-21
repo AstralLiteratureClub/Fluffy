@@ -23,9 +23,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import static bet.astral.fluffy.statistic.Statistic.incrementStreak;
 
@@ -115,7 +113,8 @@ public class DeathListener implements Listener {
                     damager,
                     lastBlockDamage,
                     lastBlockDamage != null ? lastBlockDamage.getState() : null,
-                    weapon
+                    weapon,
+                    event // Event to pass on
             );
             fluffy.printDebug("Calling combat death event");
             fluffy.getServer().getPluginManager().callEvent(combatDeathEvent);
