@@ -188,6 +188,9 @@ public class TNTDetection implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void onTNTPrime(TNTPrimeEvent event) {
+        if (!fluffy.getCombatConfig().isTNTDetection()) {
+            return;
+        }
         Location locCenterBlock = event.getBlock().getLocation().toBlockLocation();
 
         if (event.getCause() == TNTPrimeEvent.PrimeCause.EXPLOSION) {
@@ -250,8 +253,11 @@ public class TNTDetection implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     private void onTNTSPawn(@NotNull EntitySpawnEvent event) {
+        if (!fluffy.getCombatConfig().isTNTDetection()) {
+            return;
+        }
         if (event.getEntity() instanceof TNTPrimed tnt) {
             Location location = tnt.getLocation().toBlockLocation();
             PersistentDataContainer container = tnt.getPersistentDataContainer();
@@ -325,7 +331,7 @@ public class TNTDetection implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     private void onEntityRemove(@NotNull EntityRemoveFromWorldEvent event) {
         if (event.getEntity() instanceof TNTPrimed tnt) {
             Location location = tnt.getPersistentDataContainer().get(FLUFFY_TNT_LOCATION, DataType.LOCATION);
@@ -336,8 +342,11 @@ public class TNTDetection implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     private void onTNTDamage(@NotNull EntityDamageByEntityEvent event) {
+        if (!fluffy.getCombatConfig().isTNTDetection()) {
+            return;
+        }
         if (!(event.getEntity() instanceof Player victim)) {
             return;
         }

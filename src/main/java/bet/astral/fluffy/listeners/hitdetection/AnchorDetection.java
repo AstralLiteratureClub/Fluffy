@@ -34,7 +34,7 @@ public class AnchorDetection implements Listener {
 		this.fluffyCombat = fluffyCombat;
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onAnchorClick(PlayerInteractEvent event) {
 		if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
 			return;
@@ -76,8 +76,11 @@ public class AnchorDetection implements Listener {
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onAnchorExplode(EntityDamageByBlockEvent event) {
+		if (!fluffyCombat.getCombatConfig().isAnchorDetection()) {
+			return;
+		}
 		if (!(event.getEntity() instanceof Player victim)) {
 			return;
 		}
@@ -98,9 +101,6 @@ public class AnchorDetection implements Listener {
 			return;
 		}
 
-		if (!fluffyCombat.getCombatConfig().isAnchorDetection()) {
-			return;
-		}
 
 		if (tag.owner==victim && !FluffyCombat.debug){
 			return;

@@ -30,15 +30,15 @@ import java.util.*;
 
 @IgnoreRegistration
 public class MagicDetection implements Listener {
-	private final FluffyCombat fluffy;
+	private static FluffyCombat fluffy;
 	protected final Map<PotionEffectType, Map<UUID, Object>> whoGave = new HashMap<>();
 
 	public MagicDetection(FluffyCombat fluffyCombat) {
-		this.fluffy = fluffyCombat;
+		MagicDetection.fluffy = fluffyCombat;
 	}
 
 	public static void handleEffects(@Nullable LivingEntity whoPlaced, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
-		MagicDetection magicDetection = FluffyCombat.getPlugin(FluffyCombat.class).getMagicDetection();
+		MagicDetection magicDetection = fluffy.getMagicDetection();
 		if (magicDetection == null) return;
 		effectList.forEach(effect -> {
 			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
@@ -51,7 +51,7 @@ public class MagicDetection implements Listener {
 	}
 
 	public static void handleEffects(int hashCode, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
-		MagicDetection magicDetection = FluffyCombat.getPlugin(FluffyCombat.class).getMagicDetection();
+		MagicDetection magicDetection = fluffy.getMagicDetection();
 		if (magicDetection == null) return;
 		effectList.forEach(effect -> {
 			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
@@ -63,10 +63,8 @@ public class MagicDetection implements Listener {
 		if (!(entity instanceof Player player)) {
 			return;
 		}
-		CombatConfig combatConfig = FluffyCombat.getPlugin(FluffyCombat.class).getCombatConfig();
-		if (!combatConfig.isLingeringPotionDetection()) {
-			return;
-		}
+		CombatConfig combatConfig = fluffy.getCombatConfig();
+
 		ProjectileSource source = areaEffectCloud.getSource();
 		if (source == null) {
 			return;
@@ -85,7 +83,7 @@ public class MagicDetection implements Listener {
 					return;
 				}
 				BeginCombatListener.handle(player, block, CombatCause.LINGERING_POTION);
-				BlockCombatUser blockCombatUser = FluffyCombat.getPlugin(FluffyCombat.class).getBlockUserManager().getUser(block.getLocation());
+				BlockCombatUser blockCombatUser = fluffy.getBlockUserManager().getUser(block.getLocation());
 				if (blockCombatUser != null) {
 					handleEffects(blockCombatUser.hashCode(), player, types);
 				}
@@ -139,20 +137,20 @@ public class MagicDetection implements Listener {
 		if (!(entity instanceof Player player)) {
 			return;
 		}
-		CombatConfig combatConfig = FluffyCombat.getPlugin(FluffyCombat.class).getCombatConfig();
+		CombatConfig combatConfig = fluffy.getCombatConfig();
 		ProjectileSource source = potion.getShooter();
 		if (source instanceof BlockProjectileSource && !combatConfig.isDispenserSplashPotionCombat()) {
 			return;
 		}
 		List<PotionEffectType> types = effects(potion);
-		boolean isCombatEnabling = isCombat(types, FluffyCombat.getPlugin(FluffyCombat.class).getCombatConfig().getPotionsToBeginCombat());
+		boolean isCombatEnabling = isCombat(types, fluffy.getCombatConfig().getPotionsToBeginCombat());
 		if (!isCombatEnabling) {
 			return;
 		}
 		if (source instanceof BlockProjectileSource projectileSource) {
 			Block block = projectileSource.getBlock();
 			BeginCombatListener.handle(player, block, CombatCause.SPLASH_POTION);
-			BlockCombatUser blockCombatUser = FluffyCombat.getPlugin(FluffyCombat.class).getBlockUserManager().getUser(block.getLocation());
+			BlockCombatUser blockCombatUser = fluffy.getBlockUserManager().getUser(block.getLocation());
 			if (blockCombatUser != null) {
 				handleEffects(blockCombatUser.hashCode(), player, types);
 			}
@@ -164,7 +162,7 @@ public class MagicDetection implements Listener {
 		}
 	}
 
-	@EventHandler
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onPotionSplash(PotionSplashEvent event) {
 		CombatConfig combatConfig = fluffy.getCombatConfig();
 		if (!combatConfig.isSplashPotionDetection()) {
@@ -179,7 +177,7 @@ public class MagicDetection implements Listener {
 		}
 	}
 
-	@EventHandler
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onAreaEffect(AreaEffectCloudApplyEvent event) {
 		AreaEffectCloud cloud = event.getEntity();
 		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR).toList()) {
@@ -187,7 +185,7 @@ public class MagicDetection implements Listener {
 		}
 	}
 
-	@EventHandler(priority = EventPriority.HIGHEST)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onMagicDamageMore(EntityDamageByEntityEvent event) {
 		if (event.getDamager() instanceof AreaEffectCloud || event.getDamager() instanceof ThrownPotion) {
 			return;
@@ -232,7 +230,7 @@ public class MagicDetection implements Listener {
 		}
 	}
 
-	@EventHandler
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onMagicDamage(EntityDamageByEntityEvent event) {
 		if (!(event.getEntity() instanceof Player player)) {
 			return;

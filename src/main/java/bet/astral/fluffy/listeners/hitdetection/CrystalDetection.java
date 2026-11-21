@@ -29,8 +29,12 @@ public class CrystalDetection implements Listener {
 	}
 
 
-	@EventHandler(priority = EventPriority.NORMAL)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onPlayerAttackCrystal(EntityDamageByEntityEvent event){
+		if (!fluffy.getCombatConfig().isCrystalDetection()) {
+			return;
+		}
+
 		if (!(event.getEntity() instanceof EnderCrystal enderCrystal)){
 			return;
 		}
@@ -53,8 +57,11 @@ public class CrystalDetection implements Listener {
 		DetectionHelper.timedRemovalKey(fluffy, detectionMap, enderCrystal, 3);
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onCrystalAttack(final EntityDamageByEntityEvent event){
+		if (!fluffy.getCombatConfig().isCrystalDetection()) {
+			return;
+		}
 		if (!(event.getDamager() instanceof EnderCrystal crystal)){
 			return;
 		}
@@ -82,9 +89,6 @@ public class CrystalDetection implements Listener {
 			return;
 		}
 
-		if (!fluffy.getCombatConfig().isCrystalDetection()) {
-			return;
-		}
 
 		if (attacker.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
@@ -99,7 +103,6 @@ public class CrystalDetection implements Listener {
 		CombatDamageUsingEnderCrystalEvent damageEvent = new CombatDamageUsingEnderCrystalEvent(
 				fluffy, combatTag, victim, attacker, tag.itemStack, crystal);
 		damageEvent.callEvent();
-
 	}
 
 	public FluffyCombat fluffy() {

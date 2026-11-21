@@ -12,6 +12,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByBlockEvent;
@@ -55,6 +56,9 @@ public class BedDetection implements Listener {
 
 	@EventHandler
 	private void onInteract(PlayerInteractEvent event) {
+		if (!fluffy.getCombatConfig().isBedDetection()) {
+			return;
+		}
 		if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
 			return;
 		}
@@ -95,8 +99,11 @@ public class BedDetection implements Listener {
 		);
 	}
 
-	@EventHandler
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
 	private void onBedExplode(EntityDamageByBlockEvent event) {
+		if (!fluffy.getCombatConfig().isBedDetection()) {
+			return;
+		}
 		if (!(event.getEntity() instanceof Player victim)) {
 			return;
 		}
@@ -114,9 +121,7 @@ public class BedDetection implements Listener {
 		if (bedTag == null){
 			return;
 		}
-		if (!fluffy.getCombatConfig().isBedDetection()) {
-			return;
-		}
+
 		if (bedTag.owner.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
 		}
