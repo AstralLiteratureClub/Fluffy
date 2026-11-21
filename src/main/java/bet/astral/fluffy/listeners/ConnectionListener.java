@@ -3,6 +3,8 @@ package bet.astral.fluffy.listeners;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatUser;
 import bet.astral.fluffy.configs.CombatConfig;
+import bet.astral.fluffy.events.PlayerFirstJoinEvent;
+import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -16,6 +18,23 @@ public class ConnectionListener implements Listener {
 	public ConnectionListener(FluffyCombat combat) {
 		this.fluffy = combat;
 	}
+
+	@EventHandler(priority = EventPriority.HIGHEST)
+	public void onFirstJoin(PlayerJoinEvent event) {
+		if (!event.getPlayer().hasPlayedBefore()) {
+			PlayerFirstJoinEvent firstJoinEvent = new PlayerFirstJoinEvent(event.getPlayer(), event.joinMessage());
+			Component before = firstJoinEvent.joinMessage();
+
+			firstJoinEvent.callEvent();
+
+			Component after = firstJoinEvent.joinMessage();
+			if (after != before) {
+				event.joinMessage(after);
+			}
+		}
+
+	}
+
 
 	@EventHandler(priority = EventPriority.NORMAL)
 	private void onJoin(@NotNull PlayerJoinEvent event){
