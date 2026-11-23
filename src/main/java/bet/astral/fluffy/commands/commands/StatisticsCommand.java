@@ -43,7 +43,7 @@ public class StatisticsCommand extends FluffyCommand {
                         .handler(this::handleView), "stats");
         stats.register();
 
-        command("statistics", Description.of("Edit player statistics"),
+        command("statistics", Description.of("Edit getPlayer statistics"),
                 b -> b.literal("edit")
                         .permission(Permission.of("fluffy.statistics.edit"))
                         .required(OfflinePlayerParser.offlinePlayerComponent().name("user").description(Description.of("Target user to edit statistics of")))
@@ -80,11 +80,11 @@ public class StatisticsCommand extends FluffyCommand {
             Account account = fluffy().getStatisticManager().get(target.getUniqueId());
             if (account == null) {
                 messenger.message(sender, Translations.COMMAND_STATISTICS_LOAD_FAILED,
-                        Placeholder.of("player", target.getName() != null ? target.getName() : target.getUniqueId().toString())
+                        Placeholder.of("getPlayer", target.getName() != null ? target.getName() : target.getUniqueId().toString())
                 );
                 return;
             }
-            placeholders.add(Placeholder.of("player", target.getName() != null ? target.getName() : target.getUniqueId().toString()));
+            placeholders.add(Placeholder.of("getPlayer", target.getName() != null ? target.getName() : target.getUniqueId().toString()));
             placeholders.add(Placeholder.of("kills", account.getStatistic(Statistics.KILLS_GLOBAL) + account.getStatistic(Statistics.KILLS_TOTEM)));
             placeholders.add(Placeholder.of("kills_global", account.getStatistic(Statistics.KILLS_GLOBAL)));
             placeholders.add(Placeholder.of("deaths", account.getStatistic(Statistics.DEATHS_GLOBAL) + account.getStatistic(Statistics.DEATHS_TOTEM)));
@@ -119,7 +119,7 @@ public class StatisticsCommand extends FluffyCommand {
             Account account = fluffy().getStatisticManager().get(user.getUniqueId());
             if (account == null) {
                 messenger.message(sender, Translations.COMMAND_STATISTICS_LOAD_FAILED,
-                        Placeholder.of("player", user.getName() != null ? user.getName() : user.getUniqueId().toString())
+                        Placeholder.of("getPlayer", user.getName() != null ? user.getName() : user.getUniqueId().toString())
                 );
                 return;
             }
@@ -143,7 +143,7 @@ public class StatisticsCommand extends FluffyCommand {
                 messenger.message(sender, Translations.COMMAND_STATISTICS_EDIT_SUCCESS,
                         Placeholder.of("action", actionDesc),
                         Placeholder.of("statistic", statistic.getName()),
-                        Placeholder.of("player", user.getName() != null ? user.getName() : user.getUniqueId().toString()),
+                        Placeholder.of("getPlayer", user.getName() != null ? user.getName() : user.getUniqueId().toString()),
                         Placeholder.of("old_value", String.valueOf(previousValue)),
                         Placeholder.of("new_value", String.valueOf(newValue))
                 );

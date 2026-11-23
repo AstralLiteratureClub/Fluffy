@@ -28,7 +28,7 @@ public class NPCCommand extends FluffyCommand {
         player.getScheduler().run(fluffy(), t->{
             NPCManager npcManager = fluffy().getNpcManager();
             npcManager.spawnNPC(player.getLocation(), player);
-            fluffy().getMessenger().message(player, Translations.COMMAND_NPC_SPAWNED, Placeholder.of("player", player.getName()));
+            fluffy().getMessenger().message(player, Translations.COMMAND_NPC_SPAWNED, Placeholder.of("getPlayer", player.getName()));
         }, null);
     }
 }

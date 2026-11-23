@@ -8,12 +8,14 @@ import java.util.Collection;
 import java.util.HashSet;
 
 public final class Statistics {
-	public static final Statistic KILLS_GLOBAL = Statistic.of("kills_global", StatisticType.KILLS, true, true);
+	public static final Statistic KILLS_GLOBAL = Statistic.of("kills_global", StatisticType.KILLS, true, false);
 	public static final Statistic KILLS_ANCHOR = Statistic.of("kills_anchor", StatisticType.KILLS, true, true);
 	public static final Statistic KILLS_CRYSTAL= Statistic.of("kills_crystal", StatisticType.KILLS, true, true);
 	public static final Statistic KILLS_TNT = Statistic.of("kills_tnt", StatisticType.KILLS, true, true);
 	public static final Statistic KILLS_BED = Statistic.of("kills_bed", StatisticType.KILLS, true, true);
 	public static final Statistic KILLS_TOTEM = Statistic.of("kills_totem", StatisticType.KILLS, true, true);
+	public static final Statistic KILLS_NAKED_PLAYER = Statistic.of("kills_naked_player", StatisticType.KILLS, false, true);
+	public static final Statistic KILLS_NAKED_PLAYER_SINCE_DEATH = Statistic.of("kills_naked_since_death", false, true, true);
 
 	public static final Statistic DEATHS_GLOBAL = Statistic.of("deaths_global", StatisticType.DEATHS, true, true);
 	public static final Statistic DEATHS_ANCHOR = Statistic.of("deaths_anchor", StatisticType.DEATHS, true, true);
@@ -21,6 +23,8 @@ public final class Statistics {
 	public static final Statistic DEATHS_TNT = Statistic.of("deaths_tnt", StatisticType.DEATHS, true, true);
 	public static final Statistic DEATHS_BED = Statistic.of("deaths_bed", StatisticType.DEATHS, true, true);
 	public static final Statistic DEATHS_TOTEM = Statistic.of("deaths_totem", StatisticType.DEATHS, true, true);
+
+	public static final Statistic DEATHS_IN_5_MINUTES = Statistic.of("deaths_last_5_minute", StatisticType.DEATHS, true, true);
 
 	public static final Statistic STREAK_KILLS = Statistic.of("streak_kills", StatisticType.KILL_STREAKS, true, true);
 	public static final Statistic STREAK_KILLS_HIGHEST = Statistic.of("streak_kills_highest", StatisticType.KILL_STREAKS, false, true);

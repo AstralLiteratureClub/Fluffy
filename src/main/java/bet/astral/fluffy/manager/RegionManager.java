@@ -296,8 +296,8 @@ public abstract class RegionManager implements Manager {
         List<Location> allLocations = getSphere(head, radius, false); // Get all locations in the sphere
 
         for (Location loc : allLocations) {
-            Vector toLocation = loc.toVector().subtract(head.toVector()).normalize(); // Vector from player to location
-            double angle = playerDirection.angle(toLocation); // Angle between the player's direction and the location
+            Vector toLocation = loc.toVector().subtract(head.toVector()).normalize(); // Vector from getPlayer to location
+            double angle = playerDirection.angle(toLocation); // Angle between the getPlayer's direction and the location
 
             if (angle <= halfFov) { // If the angle is within the FOV
                 locations.add(loc);

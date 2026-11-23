@@ -14,6 +14,9 @@ public class PlaceholderAccount extends AccountImpl {
             return;
         }
         for (Statistic statistic : getAllStatistics().keySet()) {
+            if (statistic.isCacheOnly()) {
+                continue;
+            }
             account.add(statistic, getStatistic(statistic));
         }
     }

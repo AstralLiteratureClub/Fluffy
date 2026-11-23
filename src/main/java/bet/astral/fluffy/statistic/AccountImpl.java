@@ -15,6 +15,7 @@ public class AccountImpl implements Account {
 	private final UUID uniqueId;
 	private final FluffyCombat fluffyCombat;
 	private final Map<Statistic, Integer> statistics = new ConcurrentHashMap<>();
+	private final Map<Statistic, Integer> statisticsCacheOny = new ConcurrentHashMap<>();
 
 	public AccountImpl(FluffyCombat fluffyCombat, UUID uniqueId) {
 		this.fluffyCombat = fluffyCombat;
@@ -82,7 +83,9 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void reset(@NotNull Statistic statistic) {
-		statistics.put(statistic, 0);
+		if (statistic.canBeReset()) {
+			statistics.put(statistic, 0);
+		}
 	}
 
 	@Override
@@ -98,7 +101,9 @@ public class AccountImpl implements Account {
 					continue;
 				}
 				if (statistic.getType().equals(type)) {
-					reset(statistic);
+					if (statistic.canBeReset()) {
+						reset(statistic);
+					}
 				}
 			}
 		}
@@ -106,7 +111,9 @@ public class AccountImpl implements Account {
 
 	@Override
 	public void set(@NotNull Statistic statistic, @Range(from = 0, to = Integer.MAX_VALUE) int amount) {
-		statistics.put(statistic, Math.max(0, amount));
+		if (!statistic.canOnlyIncrement()) {
+			statistics.put(statistic, amount);
+		}
 	}
 
 	@Override
@@ -130,6 +137,67 @@ public class AccountImpl implements Account {
 			return CompletableFuture.completedFuture(null);
 		}
 		return fluffyCombat.getStatisticsDatabase().save(this);
+	}
+
+	//
+
+	@Override
+	public void addCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount) {
+		statisticsCacheOny.putIfAbsent(statistic, 0);
+		int a = statisticsCacheOny.get(statistic);
+		a += amount;
+		if (a < 0){
+			a = 0;
+		}
+		statisticsCacheOny.put(statistic, a);
+	}
+
+	@Override
+	public void incrementCacheOnly(Statistic statistic) {
+		if (!has(statistic)){
+			setDefault(statistic, 1);
+			return;
+		}
+		statisticsCacheOny.put(statistic, statisticsCacheOny.get(statistic)+1);
+	}
+
+	@Override
+	public void decrementCacheOnly(Statistic statistic) {
+		int a = getStatistic(statistic) - 1;
+		if (a < 0) {
+			a = 0;
+		}
+		statisticsCacheOny.put(statistic, a);
+	}
+
+	@Override
+	public void removeCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount) {
+		statisticsCacheOny.putIfAbsent(statistic, 0);
+		int a = statisticsCacheOny.get(statistic);
+		a -= amount;
+		if (a < 0){
+			a = 0;
+		}
+		statisticsCacheOny.put(statistic, a);
+	}
+
+	@Override
+	public void resetCacheOnly(Statistic statistic) {
+		if (statistic.canBeReset()) {
+			statisticsCacheOny.put(statistic, 0);
+		}
+	}
+
+	@Override
+	public void setCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount) {
+		statisticsCacheOny.put(statistic, amount);
+	}
+
+	@Override
+	public void setDefaultCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount) {
+		if (!statistic.canOnlyIncrement()) {
+			statisticsCacheOny.put(statistic, amount);
+		}
 	}
 
 	@Override

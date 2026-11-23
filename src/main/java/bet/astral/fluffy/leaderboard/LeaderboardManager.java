@@ -10,6 +10,7 @@ import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import com.google.gson.reflect.TypeToken;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -17,7 +18,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
@@ -25,13 +25,14 @@ import java.lang.reflect.Type;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 public class LeaderboardManager implements Manager, Listener {
     private final FluffyCombat fluffy;
     @Getter
     private final Map<String, HologramLeaderboard> holograms = new ConcurrentHashMap<>();
     private final File storageFile;
-    private BukkitTask updateTask;
+    private ScheduledTask updateTask;
 
     public LeaderboardManager(FluffyCombat fluffy) {
         this.fluffy = fluffy;
@@ -43,7 +44,7 @@ public class LeaderboardManager implements Manager, Listener {
         load();
         fluffy.getServer().getPluginManager().registerEvents(this, fluffy);
         // Periodic update every 30s (600 ticks)
-        updateTask = Bukkit.getScheduler().runTaskTimerAsynchronously(fluffy, this::updateAllHolograms, 100L, 600L);
+        updateTask = Bukkit.getAsyncScheduler().runAtFixedRate(fluffy, task -> updateAllHolograms(), 5L, 30L, TimeUnit.SECONDS);
     }
 
     @Override

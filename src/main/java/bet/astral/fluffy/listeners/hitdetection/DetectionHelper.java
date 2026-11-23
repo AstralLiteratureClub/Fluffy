@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
 @IgnoreRegistration
 public final class DetectionHelper implements Listener {
     public static Material[] FIRE_BLOCKS = {Material.SOUL_FIRE, Material.FIRE, Material.FIRE};
@@ -39,12 +40,12 @@ public final class DetectionHelper implements Listener {
      * @param <V>    value type
      */
     public static <K, V> void timedRemovalKey(@NotNull Plugin plugin, Map<K, V> map, K key, int ticks) {
-        plugin.getServer().getScheduler().scheduleSyncDelayedTask(plugin, () -> {
-            if (key == null) {
-                return;
-            }
+        if (key == null) {
+            return;
+        }
+        plugin.getServer().getAsyncScheduler().runDelayed(plugin, task -> {
             map.remove(key);
-        }, ticks);
+        }, Math.max(1, ticks) * 50L, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -59,19 +60,16 @@ public final class DetectionHelper implements Listener {
      * @param <V>    value type
      */
     public static <K, V> void timedRemovalKeyIfSameValue(@NotNull Plugin plugin, Map<K, V> map, K key, V value, int ticks) {
-        plugin.getServer().getScheduler().scheduleSyncDelayedTask(plugin, () -> {
-            if (key == null) {
-                return;
-            }
+        if (key == null) {
+            return;
+        }
+        plugin.getServer().getAsyncScheduler().runDelayed(plugin, task -> {
             if (value == null) {
                 map.remove(key);
             } else {
-                V valueFromMap = map.get(key);
-                if (valueFromMap == value) {
-                    map.remove(key);
-                }
+                map.remove(key, value);
             }
-        }, ticks);
+        }, Math.max(1, ticks) * 50L, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -138,11 +136,11 @@ public final class DetectionHelper implements Listener {
     }
 
     /**
-     * Finds the nearest block owned by a player from the player's location
+     * Finds the nearest block owned by a getPlayer from the getPlayer's location
      *
-     * @param player           player
+     * @param player           getPlayer
      * @param allowedMaterials allowed materials to be searched for
-     * @return nearest block owned by a player
+     * @return nearest block owned by a getPlayer
      */
     public static @Nullable Block findNearestOwnedBlock(@NotNull Player player, Material... allowedMaterials) {
         Validate.notNull(player, "Player cannot be null.");
@@ -154,23 +152,23 @@ public final class DetectionHelper implements Listener {
     }
 
     /**
-     * Finds the nearest block owned by a player from the player's location
+     * Finds the nearest block owned by a getPlayer from the getPlayer's location
      *
      * @param location  location
      * @param materials allowed materials to be searched for
-     * @return nearest block owned by a player
+     * @return nearest block owned by a getPlayer
      */
     private static @NotNull List<Block> getSurroundingBlocks(Location location, Material... materials) {
         return getSurroundingBlocks(location, 1, materials);
     }
 
     /**
-     * Finds the nearest block owned by a player from the player's location
+     * Finds the nearest block owned by a getPlayer from the getPlayer's location
      *
      * @param location  location
      * @param radius    radius to search for
      * @param materials allowed materials to be searched for
-     * @return nearest block owned by a player
+     * @return nearest block owned by a getPlayer
      */
     private static @NotNull List<Block> getSurroundingBlocks(Location location, int radius, Material... materials) {
         Set<Material> set = Arrays.stream(materials).collect(Collectors.toSet());
@@ -189,8 +187,8 @@ public final class DetectionHelper implements Listener {
     }
 
     /**
-     * Finds the nearest owned block from player's location.
-     * @param player player
+     * Finds the nearest owned block from getPlayer's location.
+     * @param player getPlayer
      * @param blocks blocks to search for
      * @return owned block, nullable
      */
@@ -267,8 +265,8 @@ public final class DetectionHelper implements Listener {
     }
 
     /**
-     * Sets the block to be owned by the given player
-     * @param player owned by player
+     * Sets the block to be owned by the given getPlayer
+     * @param player owned by getPlayer
      * @param block block
      */
     public static void setBlockOwner(@NotNull OfflinePlayer player, @NotNull Block block) {
@@ -277,8 +275,8 @@ public final class DetectionHelper implements Listener {
     }
 
     /**
-     * Sets the block to be owned by the given player
-     * @param player owned by player
+     * Sets the block to be owned by the given getPlayer
+     * @param player owned by getPlayer
      * @param block block
      * @param material Material to set as saved block type
      */

@@ -20,7 +20,7 @@ public abstract class Effect {
 
     /**
      * Runs the effect at the given location
-     * @param player player who owns it
+     * @param player getPlayer who owns it
      * @param entity entity that was the cause for it
      * @param location location to display/execute it at
      * @param effectData extra effect data

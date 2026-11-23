@@ -85,7 +85,7 @@ public class ArmorChangeListener implements Listener {
 			event.getPlayer().sendMessage("§aNew: §f" + event.getNewArmorPiece().getType());
 		}
 
-		// Example: Cancel if player tries to equip leather armor via dispenser
+		// Example: Cancel if getPlayer tries to equip leather armor via dispenser
 		if (event.getMethod() == bet.astral.fluffy.armorer.ArmorEquipEvent.EquipMethod.DISPENSER &&
 				event.getNewArmorPiece() != null &&
 				event.getNewArmorPiece().getType().name().contains("LEATHER")) {

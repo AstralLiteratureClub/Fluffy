@@ -13,13 +13,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Log4jConsoleStreamer extends AbstractAppender {
 
     private final JavaPlugin plugin;
-    private final HashSet<UUID> watchers = new HashSet<>();
+    private final Set<UUID> watchers = ConcurrentHashMap.newKeySet();
 
     public Log4jConsoleStreamer(JavaPlugin plugin) {
         super("Log4jConsoleStreamer", null, null, true, null);
@@ -51,8 +52,8 @@ public class Log4jConsoleStreamer extends AbstractAppender {
         String level = event.getLevel().name();
         Component logComponent = Component.text("[" + level + "] " + message, NamedTextColor.GRAY);
 
-        // Push back to the main thread for safe player chat dispatching
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        // Push to players safely
+        Bukkit.getGlobalRegionScheduler().execute(plugin, () -> {
             for (UUID uuid : watchers) {
                 Player player = Bukkit.getPlayer(uuid);
                 if (player != null && player.isOnline()) {

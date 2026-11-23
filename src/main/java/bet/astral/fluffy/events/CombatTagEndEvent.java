@@ -7,8 +7,8 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * When a player's combat tag ends, it will fire this.
- * When a player is no longer in combat, it fires CombatFullEndEvent
+ * When a getPlayer's combat tag ends, it will fire this.
+ * When a getPlayer is no longer in combat, it fires CombatFullEndEvent
  * @see PlayerCombatFullEndEvent
  * @author Antritus
  * @since 1.0-SNAPSHOT

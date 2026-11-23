@@ -3,7 +3,8 @@ package bet.astral.fluffy.listeners.hitdetection;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.events.damage.CombatDamageUsingEnderCrystalEvent;
+import bet.astral.fluffy.events.damage.combat.CombatDamageUsingEnderCrystalEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingEnderCrystalEvent;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.combat.BeginCombatListener;
 import org.bukkit.OfflinePlayer;
@@ -16,12 +17,13 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.projectiles.BlockProjectileSource;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 @IgnoreRegistration
 public class CrystalDetection implements Listener {
 
-	public final Map<EnderCrystal, CrystalTag> detectionMap = new HashMap<>();
+	public final Map<EnderCrystal, CrystalTag> detectionMap = new ConcurrentHashMap<>();
 	private final FluffyCombat fluffy;
 
 	public CrystalDetection(FluffyCombat fluffy) {
@@ -57,7 +59,7 @@ public class CrystalDetection implements Listener {
 		DetectionHelper.timedRemovalKey(fluffy, detectionMap, enderCrystal, 3);
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onCrystalAttack(final EntityDamageByEntityEvent event){
 		if (!fluffy.getCombatConfig().isCrystalDetection()) {
 			return;
@@ -93,6 +95,15 @@ public class CrystalDetection implements Listener {
 		if (attacker.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
 		}
+
+		PreCombatDamageUsingEnderCrystalEvent preCombatDamageEvent = new PreCombatDamageUsingEnderCrystalEvent(
+				fluffy, victim, attacker, tag.itemStack, crystal);
+		preCombatDamageEvent.callEvent();
+		if (preCombatDamageEvent.isCancelled()){
+			event.setCancelled(true);
+			return;
+		}
+
 
 		ItemStack itemStack = tag.itemStack;
 		BeginCombatListener.handle(victim, attacker, null, CombatCause.ENDER_CRYSTAL, itemStack, event.getFinalDamage());

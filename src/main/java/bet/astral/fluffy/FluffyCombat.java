@@ -326,15 +326,17 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 
         registerListeners(this);
 
-        getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
+        getServer().getGlobalRegionScheduler().runAtFixedRate(this, task -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 CombatUser user = userManager.getUser(player.getUniqueId());
-                if (user == null) {
+                if (user == null || user.getLastFireDamage() == null) {
                     continue;
                 }
-                if (user.getLastFireDamage() != null && player.getFireTicks() == 0) {
-                    user.setLastFireDamage(null);
-                }
+                player.getScheduler().run(this, pTask -> {
+                    if (user.getLastFireDamage() != null && player.getFireTicks() == 0) {
+                        user.setLastFireDamage(null);
+                    }
+                }, null);
             }
         }, 1, 1);
 
@@ -462,6 +464,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         }
 
         registerFallbackListeners();
+
     }
 
     private void registerFallbackListeners() {
@@ -481,7 +484,8 @@ public class FluffyCombat extends JavaPlugin implements Listener {
                 bet.astral.fluffy.listeners.combat.mobility.FlightWhileInCombatListener.class,
                 bet.astral.fluffy.listeners.combat.mobility.TridentWhileInCombatListener.class,
                 bet.astral.fluffy.listeners.region.RegionWallListener.class,
-                bet.astral.fluffy.listeners.PickupPriorityListener.class
+                bet.astral.fluffy.listeners.PickupPriorityListener.class,
+                bet.astral.fluffy.listeners.NewPlayerKeepInventoryListener.class
         };
         for (Class<?> clazz : fallback) {
             if (registeredListenerClasses.contains(clazz)) {

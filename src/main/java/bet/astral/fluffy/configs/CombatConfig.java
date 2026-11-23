@@ -76,6 +76,7 @@ public class CombatConfig {
 	private boolean isElytraBoostAllowed;
 
 	private boolean isTridentBoostAllowed;
+	private boolean isLungeBoostAllowed;
 
 	private boolean isArmorChangeAllowed;
 	private boolean isArmorHotSwapAllowed;
@@ -88,12 +89,27 @@ public class CombatConfig {
 	private boolean isLingeringPotionDetection;
 	private boolean isSplashPotionDetection;
 
+	private boolean isItemPickupPriority;
+	private int pickupPriorityTicks;
+
+	private boolean isNewPlayerKeepInventory;
+	private int newPlayerKeepInventoryTicks; // Ticks
+
+	private boolean isNewPlayerDamageProtection;
+	private int newPlayerDamageProtectionTicks; // Ticks
+
+	private boolean keepExperience;
+
 	private FlightMode flightMode;
 	private int flightTicks;
 
 	public CombatConfig(FluffyCombat fluffy){
 		this.fluffy = fluffy;
 		reload(fluffy.getConfig());
+	}
+
+	private int secondsToTicks(int seconds) {
+		return seconds*20;
 	}
 
 	public void reload(@NotNull FileConfiguration configuration){
@@ -141,6 +157,7 @@ public class CombatConfig {
 		isElytraBoostAllowed = configuration.getBoolean("elytra.rocket-boost.allow-in-combat", true);
 
 		isTridentBoostAllowed = configuration.getBoolean("trident.riptide.allow-in-combat", true);
+		isLungeBoostAllowed = configuration.getBoolean("spear.lunge.allow-in-combat", true);
 
 		isAnchorDetection = configuration.getBoolean("anchors.begin-combat", true);
 		isBedDetection = configuration.getBoolean("beds.begin-combat", true);
@@ -187,6 +204,14 @@ public class CombatConfig {
 		isArmorHotSwapAllowed = configuration.getBoolean("armor-change.allow-hotbar-swap", true);
 		isArmorHotBarEquipAllowed = configuration.getBoolean("armor-change.allow-hotbar-equip", true);
 
+		isItemPickupPriority = configuration.getBoolean("pickup-priority.enabled", false);
+		pickupPriorityTicks = configuration.getInt("pickup-priority.time", 100);
+
+		isNewPlayerKeepInventory = configuration.getBoolean("new-getPlayer.keep-inventory.enabled", false);
+		newPlayerKeepInventoryTicks = configuration.getInt("new-getPlayer.keep-inventory.time", 300);
+		isNewPlayerDamageProtection = configuration.getBoolean("new-getPlayer.damage-protection.enabled", false);
+		newPlayerDamageProtectionTicks = configuration.getInt("new-getPlayer.damage-protection.time", secondsToTicks(300));
+
 
 //		statisticDatabaseType = EnumUtils.getEnumIgnoreCase(AbstractDatabase.DBType.class, "database.statistic.type");
 //		if (statisticDatabaseType == null){
@@ -232,6 +257,7 @@ public class CombatConfig {
 		FIELD_TO_YAML_PATH.put("elytraMode", "elytra.allow-in-combat");
 		FIELD_TO_YAML_PATH.put("isElytraBoostAllowed", "elytra.rocket-boost.allow-in-combat");
 		FIELD_TO_YAML_PATH.put("isTridentBoostAllowed", "trident.riptide.allow-in-combat");
+		FIELD_TO_YAML_PATH.put("isLungeBoostAllowed", "spear.lunge.allow-in-combat");
 		FIELD_TO_YAML_PATH.put("isAnchorDetection", "anchors.begin-combat");
 		FIELD_TO_YAML_PATH.put("isBedDetection", "beds.begin-combat");
 		FIELD_TO_YAML_PATH.put("isCrystalDetection", "crystals.begin-combat");
@@ -246,6 +272,10 @@ public class CombatConfig {
 		FIELD_TO_YAML_PATH.put("isArmorChangeAllowed", "armor-change.allow-armor-change");
 		FIELD_TO_YAML_PATH.put("isArmorHotSwapAllowed", "armor-change.allow-hotbar-swap");
 		FIELD_TO_YAML_PATH.put("isArmorHotBarEquipAllowed", "armor-change.allow-hotbar-equip");
+		FIELD_TO_YAML_PATH.put("isItemPickupPriority", "pickup-priority.enabled");
+		FIELD_TO_YAML_PATH.put("pickupPriorityTicks", "pickup-priority.time");
+		FIELD_TO_YAML_PATH.put("isNewPlayerKeepInventory", "new-getPlayer-keep-inventory.enabled");
+		FIELD_TO_YAML_PATH.put("newPlayerKeepInventoryTime", "new-getPlayer-keep-inventory.time");
 	}
 
 	public Object toggleField(String fieldName) throws Exception {

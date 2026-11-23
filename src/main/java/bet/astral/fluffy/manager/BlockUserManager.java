@@ -35,7 +35,7 @@ public class BlockUserManager implements Manager {
 	public BlockUserManager(FluffyCombat fluffyCombat) {
 		this.fluffyCombat = fluffyCombat;
 
-		fluffyCombat.getServer().getScheduler().runTaskTimerAsynchronously(fluffyCombat,
+		fluffyCombat.getServer().getAsyncScheduler().runAtFixedRate(fluffyCombat,
 				(x) -> {
 
 					if (users.isEmpty()) {
@@ -52,7 +52,7 @@ public class BlockUserManager implements Manager {
 					deleteHash.forEach(usersByHash::remove);
 					deleteLocations.forEach(users::remove);
 				},
-				20, 20
+				1, 1, java.util.concurrent.TimeUnit.SECONDS
 		);
 	}
 

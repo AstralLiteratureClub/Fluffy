@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class StatisticChangeEvent extends PlayerEvent {
 	public StatisticChangeEvent(@NotNull Player who) {
-		super(who, Bukkit.isPrimaryThread());
+		super(who, !Bukkit.isOwnedByCurrentRegion(who));
 	}
 
 	@Override

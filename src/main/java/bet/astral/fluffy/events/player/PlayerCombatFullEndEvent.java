@@ -9,7 +9,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * When a player is no longer in combat, this event fires.
+ * When a getPlayer is no longer in combat, this event fires.
  * @see CombatTagEndEvent
  */
 public class PlayerCombatFullEndEvent extends Event {
@@ -25,7 +25,7 @@ public class PlayerCombatFullEndEvent extends Event {
 
 	/**
 	 * @param fluffyCombat main
-	 * @param player player whose tags ended
+	 * @param player getPlayer whose tags ended
 	 */
 	public PlayerCombatFullEndEvent(FluffyCombat fluffyCombat, OfflinePlayer player) {
 		super();
@@ -34,7 +34,7 @@ public class PlayerCombatFullEndEvent extends Event {
 	}
 	/**
 	 * @param fluffyCombat main
-	 * @param player player whose tags ended
+	 * @param player getPlayer whose tags ended
 	 */
 	public PlayerCombatFullEndEvent(boolean async, FluffyCombat fluffyCombat, OfflinePlayer player) {
 		super(async);
@@ -52,7 +52,7 @@ public class PlayerCombatFullEndEvent extends Event {
 		return HANDLERS;
 	}
 
-	public OfflinePlayer player() {
+	public OfflinePlayer getPlayer() {
 		return player;
 	}
 }

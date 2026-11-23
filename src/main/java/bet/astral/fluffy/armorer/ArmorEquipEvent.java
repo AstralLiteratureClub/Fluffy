@@ -8,7 +8,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 /**
- * Custom event fired when a player equips or unequips armor
+ * Custom event fired when a getPlayer equips or unequips armor
  */
 public class ArmorEquipEvent extends Event {
     private static final HandlerList HANDLERS = new HandlerList();

@@ -1,9 +1,10 @@
 package bet.astral.fluffy.listeners.hitdetection;
 
+import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.events.damage.CombatDamageUsingRespawnAnchorEvent;
+import bet.astral.fluffy.events.damage.combat.CombatDamageUsingRespawnAnchorEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingRespawnAnchorEvent;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.combat.BeginCombatListener;
 import org.bukkit.Location;
@@ -22,12 +23,13 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+
 @IgnoreRegistration
 public class AnchorDetection implements Listener {
-	public final Map<Location, AnchorTag> detectionMap = new HashMap<>();
+	public final Map<Location, AnchorTag> detectionMap = new ConcurrentHashMap<>();
 	private final FluffyCombat fluffyCombat;
 
 	public AnchorDetection(FluffyCombat fluffyCombat) {
@@ -76,7 +78,7 @@ public class AnchorDetection implements Listener {
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onAnchorExplode(EntityDamageByBlockEvent event) {
 		if (!fluffyCombat.getCombatConfig().isAnchorDetection()) {
 			return;
@@ -106,12 +108,17 @@ public class AnchorDetection implements Listener {
 			return;
 		}
 
-		ItemStack itemStack = tag.itemStack;
-		BeginCombatListener.handle(victim, tag.owner, blockState.getBlock(), CombatCause.RESPAWN_ANCHOR, itemStack, event.getFinalDamage());
-		CombatTag combatTag = fluffyCombat.getCombatManager().getLatest(victim);
-		if (combatTag == null){
+		PreCombatDamageUsingRespawnAnchorEvent preCombatDamageEvent = new PreCombatDamageUsingRespawnAnchorEvent(
+				fluffyCombat, victim, tag.owner, blockState, event.getDamager(), tag.itemStack);
+		preCombatDamageEvent.callEvent();
+
+		if (preCombatDamageEvent.isCancelled()){
+			event.setCancelled(true);
 			return;
 		}
+
+		BeginCombatListener.handle(victim, tag.owner, blockState.getBlock(), CombatCause.RESPAWN_ANCHOR, tag.itemStack, event.getFinalDamage());
+		CombatTag combatTag = fluffyCombat.getCombatManager().getLatest(victim);
 		CombatDamageUsingRespawnAnchorEvent damageEvent = new CombatDamageUsingRespawnAnchorEvent(
 				fluffyCombat, combatTag, victim, tag.owner, blockState, event.getDamager(), tag.itemStack);
 		damageEvent.callEvent();

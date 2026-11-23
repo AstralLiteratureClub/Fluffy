@@ -58,54 +58,56 @@ public class QuitWhileInCombatListener implements Listener {
 		}
 		logFuture.thenAccept(log -> {
 			if (log != null) {
-				Messenger messenger = fluffy.getMessenger();
-				TranslationKey playerMessage = Translations.COMBAT_REJOINED_PLAYER;
-				TranslationKey broadCastMessage = Translations.COMBAT_REJOINED_BROADCAST;
+				player.getScheduler().run(fluffy, task -> {
+					Messenger messenger = fluffy.getMessenger();
+					TranslationKey playerMessage = Translations.COMBAT_REJOINED_PLAYER;
+					TranslationKey broadCastMessage = Translations.COMBAT_REJOINED_BROADCAST;
 
-				PlaceholderMap placeholders = new PlaceholderMap();
-				placeholders.addAll(Placeholders.playerPlaceholders("player", player));
+					PlaceholderMap placeholders = new PlaceholderMap();
+					placeholders.addAll(Placeholders.playerPlaceholders("getPlayer", player));
 
-				NPCManager npcManager = fluffy.getNpcManager();
-				if (log.isKilled()) {
-					playerMessage = Translations.COMBAT_REJOINED_PLAYER_KILLED;
-					UUID killer = log.getKilledBy();
-					if (killer != null) {
-						OfflinePlayer killerOP = Bukkit.getOfflinePlayer(killer);
-						if (killerOP.getName() != null) {
-							placeholders.add("killer", killerOP.getName());
+					NPCManager npcManager = fluffy.getNpcManager();
+					if (log.isKilled()) {
+						playerMessage = Translations.COMBAT_REJOINED_PLAYER_KILLED;
+						UUID killer = log.getKilledBy();
+						if (killer != null) {
+							OfflinePlayer killerOP = Bukkit.getOfflinePlayer(killer);
+							if (killerOP.getName() != null) {
+								placeholders.add("killer", killerOP.getName());
+							}
+						}
+
+						if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC) {
+							player.getInventory().clear();
+							player.setHealth(0);
+						}
+					} else {
+						Object npc = fluffy.getNpcManager().getCombatLogNPC(player.getUniqueId());
+						if (npc != null) {
+							playerMessage = Translations.COMBAT_REJOINED_PLAYER_NPC_ALIVE;
+
+							Location location = npcManager.getLocation(npc);
+							if (location == null) {
+								return;
+							}
+
+							player.teleportAsync(location);
+							npcManager.clearNPC(npc);
 						}
 					}
 
-					if (fluffy.getCombatConfig().getCombatLogAction() == CombatConfig.CombatLogAction.SPAWN_NPC) {
-						player.getInventory().clear();
-						player.setHealth(0);
-					}
-				} else {
-					Object npc = fluffy.getNpcManager().getCombatLogNPC(player.getUniqueId());
-					if (npc != null) {
-						playerMessage = Translations.COMBAT_REJOINED_PLAYER_NPC_ALIVE;
-
-						Location location = npcManager.getLocation(npc);
-						if (location == null) {
-							return;
-						}
-
-						player.teleportAsync(location);
-						npcManager.clearNPC(npc);
-					}
-				}
-
-				if (fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()) {
-					for (Player p : Bukkit.getOnlinePlayers()) {
-						CombatUser u = fluffy.getUserManager().getUser(p);
-						if (u != null && u.isShowGlowingTagReLogged()) {
-							Aura.get().setGlowing(p, player, u.getRejoinedGlowColor().orElse(VanillaGlowColor.WHITE));
+					if (fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()) {
+						for (Player p : Bukkit.getOnlinePlayers()) {
+							CombatUser u = fluffy.getUserManager().getUser(p);
+							if (u != null && u.isShowGlowingTagReLogged()) {
+								Aura.get().setGlowing(p, player, u.getRejoinedGlowColor().orElse(VanillaGlowColor.WHITE));
+							}
 						}
 					}
-				}
 
-				messenger.broadcast(broadCastMessage, placeholders);
-				messenger.message(player, Delay.ofTicks(10), playerMessage, placeholders);
+					messenger.broadcast(broadCastMessage, placeholders);
+					messenger.message(player, Delay.ofTicks(10), playerMessage, placeholders);
+				}, null);
 			}
 		});
 	}
@@ -128,7 +130,7 @@ public class QuitWhileInCombatListener implements Listener {
 			if (logEvent.isCancelled()) {
 				return;
 			}
-			PlaceholderList placeholders = new PlaceholderList(Placeholders.playerPlaceholders("player", player));
+			PlaceholderList placeholders = new PlaceholderList(Placeholders.playerPlaceholders("getPlayer", player));
 
 			messenger.broadcast(Translations.COMBAT_LOGGED_BROADCAST, placeholders);
 
@@ -155,10 +157,7 @@ public class QuitWhileInCombatListener implements Listener {
 
 						Player killer = null;
 						if (opposite != null && !(opposite instanceof BlockCombatUser) && !opposite.getUniqueId().equals(player.getUniqueId())) {
-							Entity entity = Bukkit.getEntity(opposite.getUniqueId());
-							if (entity instanceof Player online) {
-								killer = online;
-							}
+							killer = Bukkit.getPlayer(opposite.getUniqueId());
 						}
 						player.setKiller(killer);
 						player.setHealth(0);

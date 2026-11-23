@@ -64,7 +64,7 @@ public class HitEffectListener implements Listener {
 
             // Translations
             PlaceholderCollection placeholderCollection = PlaceholderCollection.list(
-                    Placeholders.playerPlaceholders("player", player)
+                    Placeholders.playerPlaceholders("getPlayer", player)
             );
             placeholderCollection.add("damage", damageText);
             // Translation data

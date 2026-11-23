@@ -17,7 +17,7 @@ public class MenuComponent implements TranslationKey {
      */
     private final TranslationKey value;
     /**
-     * The predicate to display this to the command sender (console/player)
+     * The predicate to display this to the command sender (console/getPlayer)
      */
     private final Predicate<CommandSender> shouldDisplay;
 

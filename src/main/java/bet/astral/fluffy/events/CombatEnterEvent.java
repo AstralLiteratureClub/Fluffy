@@ -6,7 +6,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * CombatEnterEvent is triggered when the player
+ * CombatEnterEvent is triggered when the getPlayer
  *  enters combat and the event is not canceled.
  *
  * @author Antritus

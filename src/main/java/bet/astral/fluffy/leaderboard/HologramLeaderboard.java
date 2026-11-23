@@ -60,23 +60,23 @@ public class HologramLeaderboard {
     }
 
     public void update(FluffyCombat fluffy, Component text) {
-        if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(fluffy, () -> update(fluffy, text));
-            return;
-        }
         World world = Bukkit.getWorld(worldName);
         if (world == null) {
             return;
         }
 
         Location loc = new Location(world, x, y, z, yaw, pitch);
+        if (!Bukkit.isOwnedByCurrentRegion(loc)) {
+            Bukkit.getRegionScheduler().execute(fluffy, loc, () -> update(fluffy, text));
+            return;
+        }
         if (!loc.isChunkLoaded()) {
             return;
         }
 
         TextDisplay display = null;
         if (entityId != null) {
-            Entity entity = Bukkit.getEntity(entityId);
+            Entity entity = world.getEntity(entityId);
             if (entity instanceof TextDisplay td && entity.isValid() && !entity.isDead()) {
                 display = td;
             }
@@ -115,21 +115,22 @@ public class HologramLeaderboard {
     }
 
     public void remove(FluffyCombat fluffy) {
-        if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(fluffy, () -> remove(fluffy));
-            return;
-        }
         World world = Bukkit.getWorld(worldName);
         if (world == null) return;
 
+        Location loc = new Location(world, x, y, z);
+        if (!Bukkit.isOwnedByCurrentRegion(loc)) {
+            Bukkit.getRegionScheduler().execute(fluffy, loc, () -> remove(fluffy));
+            return;
+        }
+
         if (entityId != null) {
-            Entity entity = Bukkit.getEntity(entityId);
+            Entity entity = world.getEntity(entityId);
             if (entity != null) {
                 entity.remove();
             }
         }
 
-        Location loc = new Location(world, x, y, z);
         if (loc.isChunkLoaded()) {
             NamespacedKey tagKey = new NamespacedKey(fluffy, "leaderboard");
             for (Entity nearby : world.getNearbyEntities(loc, 3.0, 3.0, 3.0)) {

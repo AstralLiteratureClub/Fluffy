@@ -3,7 +3,7 @@ package bet.astral.fluffy.events.damage.death;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.events.damage.AbstractCombatDamageEvent;
+import bet.astral.fluffy.events.damage.combat.AbstractCombatDamageEvent;
 import lombok.Getter;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;

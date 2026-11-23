@@ -22,7 +22,7 @@ public class UserManager implements Manager {
 	 */
 	public UserManager(FluffyCombat fluffyCombat) {
 		this.fluffyCombat = fluffyCombat;
-		fluffyCombat.getServer().getScheduler().runTaskTimerAsynchronously(fluffyCombat,
+		fluffyCombat.getServer().getAsyncScheduler().runAtFixedRate(fluffyCombat,
 				(x) -> {
 					List<UUID> removeList = new LinkedList<>();
 					for (CombatUser user : users.values()) {
@@ -36,7 +36,7 @@ public class UserManager implements Manager {
 					for (UUID uuid : removeList) {
 						users.remove(uuid);
 					}
-				}, 20, 300);
+				}, 1, 15, java.util.concurrent.TimeUnit.SECONDS);
 	}
 
 	/**
@@ -72,8 +72,8 @@ public class UserManager implements Manager {
 	}
 
 	/**
-	 * Gets user from users map with given player's id
-	 * @param player player
+	 * Gets user from users map with given getPlayer's id
+	 * @param player getPlayer
 	 * @return combat user, null if not found
 	 */
 	@Nullable
@@ -85,8 +85,8 @@ public class UserManager implements Manager {
 	}
 
 	/**
-	 * Triggered when player joins the server
-	 * @param player player
+	 * Triggered when getPlayer joins the server
+	 * @param player getPlayer
 	 */
 	public void load(OfflinePlayer player) {
 		if (player == null) {

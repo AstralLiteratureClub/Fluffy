@@ -1,4 +1,4 @@
-package bet.astral.fluffy.events.damage;
+package bet.astral.fluffy.events.damage.combat;
 
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @Getter
-public abstract class AbstractEntityCombatDamageEvent extends AbstractCombatDamageEvent{
+public abstract class AbstractEntityCombatDamageEvent extends AbstractCombatDamageEvent {
 	@NotNull
 	private final Entity usedEntity;
 	public AbstractEntityCombatDamageEvent(FluffyCombat fluffyCombat, CombatTag combatTag, @NotNull Player entity, @NotNull OfflinePlayer damager, @NotNull CombatCause combatCause, @Nullable ItemStack itemStack, @NotNull Entity usedEntity) {

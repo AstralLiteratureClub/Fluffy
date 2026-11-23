@@ -1,4 +1,4 @@
-package bet.astral.fluffy.events.damage;
+package bet.astral.fluffy.events.damage.combat;
 
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
@@ -35,5 +35,11 @@ public abstract class AbstractCombatDamageEvent extends AbstractCombatEvent {
 		this.damager = damager;
 		this.combatCause = combatCause;
 		this.itemStack = itemStack;
+	}
+
+	@Nullable
+	@Override
+	public CombatTag getCombatTag() {
+		return super.getCombatTag();
 	}
 }

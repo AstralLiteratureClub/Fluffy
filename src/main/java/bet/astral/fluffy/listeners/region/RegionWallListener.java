@@ -35,7 +35,7 @@ public class RegionWallListener implements Listener {
 
     @EventHandler
     public void onEnd(PlayerCombatFullEndEvent event) {
-        OfflinePlayer oPlayer = event.player();
+        OfflinePlayer oPlayer = event.getPlayer();
         if (oPlayer == null) {
             return;
         }

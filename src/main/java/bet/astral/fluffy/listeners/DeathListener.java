@@ -159,7 +159,7 @@ public class DeathListener implements Listener {
 
                     fluffy.printDebug("Incrementing kills");
                     attackerAcc.increment(Statistics.KILLS_GLOBAL);
-                    fluffy.printDebug("Getting offline player");
+                    fluffy.printDebug("Getting offline getPlayer");
                     UUID attackerUUID = isVictim ? (tag.getAttacker() != null ? tag.getAttacker().getUniqueId() : null) : (tag.getVictim() != null ? tag.getVictim().getUniqueId() : null);
                     if (attackerUUID != null) {
                         OfflinePlayer attackerPlayer = Bukkit.getOfflinePlayer(attackerUUID);

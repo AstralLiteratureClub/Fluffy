@@ -9,7 +9,6 @@ import bet.astral.messenger.v2.placeholder.Placeholder;
 import bet.astral.messenger.v2.translation.TranslationKey;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -102,19 +101,11 @@ public class CooldownManager implements Listener, Manager {
 		if (!fluffy.getCombatConfig().isResetCooldownsOnDeath()) {
 			return;
 		}
-		if (event.isAsynchronous()) {
-			Bukkit.getScheduler().runTask(fluffy, () -> cooldowns.forEach(((material, cooldown) -> {
-				if (event.player() instanceof Player) {
-					cooldown.remove((Player) event.player());
-				}
-			})));
-			return;
+		if (event.getPlayer() instanceof Player player) {
+			player.getScheduler().run(fluffy, task -> {
+				cooldowns.forEach((material, cooldown) -> cooldown.remove(player));
+			}, null);
 		}
-		cooldowns.forEach(((material, cooldown) -> {
-			if (event.player() instanceof Player) {
-				cooldown.remove((Player) event.player());
-			}
-		}));
 	}
 
 	@EventHandler
@@ -143,7 +134,7 @@ public class CooldownManager implements Listener, Manager {
 
 	/**
 	 * Handles the cooldown process. Sends the cooldown sound and handles {@link Cooldown#handleCooldown(Player)}
-	 * @param player player
+	 * @param player getPlayer
 	 * @param cooldown cooldown
 	 */
 	private void handleCooldown(Player player, @NotNull Cooldown cooldown) {
@@ -165,8 +156,8 @@ public class CooldownManager implements Listener, Manager {
 	}
 
 	/**
-	 * Handles messaging of the player
-	 * @param player player
+	 * Handles messaging of the getPlayer
+	 * @param player getPlayer
 	 * @param cooldown cooldown
 	 */
 	private void message(Player player, @NotNull Cooldown cooldown) {

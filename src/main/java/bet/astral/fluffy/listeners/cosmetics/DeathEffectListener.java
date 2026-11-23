@@ -84,7 +84,7 @@ public class DeathEffectListener implements Listener {
         PlaceholderList placeholders = new PlaceholderList();
         placeholders.addAll(Placeholders.playerPlaceholders("victim", victim));
         placeholders.addAll(Placeholders.playerPlaceholders("attacker", killer));
-        placeholders.addAll(Placeholders.playerPlaceholders("player", killer));
+        placeholders.addAll(Placeholders.playerPlaceholders("getPlayer", killer));
         TranslationTextEffectData effectData = new TranslationTextEffectData(placeholders);
 
         triggerEffect(killer, victim, deathLoc, effectData);
@@ -104,7 +104,7 @@ public class DeathEffectListener implements Listener {
         Location deathLoc = victim.getLocation().clone().add(0, 0.5, 0);
         PlaceholderList placeholders = new PlaceholderList();
         placeholders.addAll(Placeholders.playerPlaceholders("attacker", killer));
-        placeholders.addAll(Placeholders.playerPlaceholders("player", killer));
+        placeholders.addAll(Placeholders.playerPlaceholders("getPlayer", killer));
         TranslationTextEffectData effectData = new TranslationTextEffectData(placeholders);
 
         triggerEffect(killer, victim, deathLoc, effectData);

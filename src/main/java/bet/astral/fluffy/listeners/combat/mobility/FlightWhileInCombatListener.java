@@ -4,13 +4,13 @@ import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatUser;
 import bet.astral.fluffy.events.player.PlayerCombatFullEndEvent;
 import bet.astral.fluffy.configs.CombatConfig;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
-import org.bukkit.scheduler.BukkitTask;
 
 public class FlightWhileInCombatListener implements Listener {
 	private final FluffyCombat fluffy;
@@ -21,13 +21,13 @@ public class FlightWhileInCombatListener implements Listener {
 
 	@EventHandler
 	private void onCombatEnd(PlayerCombatFullEndEvent event){
-		OfflinePlayer player = event.player();
+		OfflinePlayer player = event.getPlayer();
 		if (player instanceof Player oPlayer && fluffy.getUserManager() != null){
 			CombatUser user = fluffy.getUserManager().getUser(oPlayer);
 			if (user == null) {
 				return;
 			}
-			BukkitTask task = user.getTaskFlightTimer();
+			ScheduledTask task = user.getTaskFlightTimer();
 			if (task != null && !task.isCancelled()){
 				task.cancel();
 				if (fluffy.getCombatConfig() != null) {
@@ -75,13 +75,11 @@ public class FlightWhileInCombatListener implements Listener {
 				user.setTaskFlightTimer(null);
 			}
 			user.setFlightTimer(fluffy.getCombatConfig().getFlightTicks());
-			user.setTaskFlightTimer(fluffy.getServer().getScheduler().runTaskTimer(fluffy,
-					()->{
+			user.setTaskFlightTimer(player.getScheduler().runAtFixedRate(fluffy,
+					task -> {
 						if (!player.isOnline()){
-							if (user.getTaskFlightTimer() != null) {
-								user.getTaskFlightTimer().cancel();
-								user.setTaskFlightTimer(null);
-							}
+							task.cancel();
+							user.setTaskFlightTimer(null);
 							if (fluffy.getCombatConfig() != null) {
 								user.setFlightTimer(fluffy.getCombatConfig().getFlightTicks());
 							}
@@ -89,15 +87,18 @@ public class FlightWhileInCombatListener implements Listener {
 						}
 						user.setFlightTimer(user.getFlightTimer() - 1);
 						if (user.getFlightTimer() <= 0){
-							if (user.getTaskFlightTimer() != null) {
-								user.getTaskFlightTimer().cancel();
-								user.setTaskFlightTimer(null);
-							}
+							task.cancel();
+							user.setTaskFlightTimer(null);
 							if (player.isOnline()) {
 								player.setAllowFlight(false);
 							}
 						}
-					}, 1, 1));
+					}, () -> {
+						user.setTaskFlightTimer(null);
+						if (fluffy.getCombatConfig() != null) {
+							user.setFlightTimer(fluffy.getCombatConfig().getFlightTicks());
+						}
+					}, 1L, 1L));
 		}
 	}
 }

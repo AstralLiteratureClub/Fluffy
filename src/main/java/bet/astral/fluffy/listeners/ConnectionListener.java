@@ -9,7 +9,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
 public class ConnectionListener implements Listener {
@@ -54,20 +53,17 @@ public class ConnectionListener implements Listener {
 				user.setTaskRejoinTimer(null);
 			}
 			user.setRejoinTimer(rejoinTicks);
-			user.setTaskRejoinTimer(new BukkitRunnable() {
-				@Override
-				public void run() {
-					int ticks = user.getRejoinTimer();
-					if (ticks>=0){
-						ticks--;
-						user.setRejoinTimer(ticks);
-					} else {
-						user.setRejoinTimer(-1);
-						user.setTaskRejoinTimer(null);
-						cancel();
-					}
+			user.setTaskRejoinTimer(event.getPlayer().getScheduler().runAtFixedRate(fluffy, task -> {
+				int ticks = user.getRejoinTimer();
+				if (ticks >= 0) {
+					ticks--;
+					user.setRejoinTimer(ticks);
+				} else {
+					user.setRejoinTimer(-1);
+					user.setTaskRejoinTimer(null);
+					task.cancel();
 				}
-			}.runTaskTimerAsynchronously(fluffy, 5, 1));
+			}, null, 5L, 1L));
 		}
 	}
 }

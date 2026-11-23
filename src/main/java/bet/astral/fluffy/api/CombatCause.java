@@ -39,7 +39,7 @@ public enum CombatCause {
 	EFFECT_STATUS,
 
 	/**
-	 * Fire placed by players, fire spread & ignited from player's lava
+	 * Fire placed by players, fire spread & ignited from getPlayer's lava
 	 */
 	FIRE,
 	/**

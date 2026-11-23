@@ -4,6 +4,9 @@ import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.BlockCombatUser;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.configs.CombatConfig;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingAreaEffectCloudEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingThrownPotionEvent;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.combat.BeginCombatListener;
 import bet.astral.fluffy.manager.BlockUserManager;
@@ -27,35 +30,48 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @IgnoreRegistration
 public class MagicDetection implements Listener {
 	private static FluffyCombat fluffy;
-	protected final Map<PotionEffectType, Map<UUID, Object>> whoGave = new HashMap<>();
+	protected final Map<PotionEffectType, Map<UUID, Object>> whoGave = new ConcurrentHashMap<>();
 
 	public MagicDetection(FluffyCombat fluffyCombat) {
 		MagicDetection.fluffy = fluffyCombat;
 	}
 
-	public static void handleEffects(@Nullable LivingEntity whoPlaced, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
+	/**
+	 * Entity combat effect handling
+	 * @param attacker attacker
+	 * @param to entity
+	 * @param effectList effect
+	 */
+	public static void handleEffects(@Nullable LivingEntity attacker, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
 		MagicDetection magicDetection = fluffy.getMagicDetection();
 		if (magicDetection == null) return;
 		effectList.forEach(effect -> {
-			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
-			if (whoPlaced != null) {
-				magicDetection.whoGave.get(effect).put(to.getUniqueId(), whoPlaced.getUniqueId());
+			Map<UUID, Object> map = magicDetection.whoGave.computeIfAbsent(effect, k -> new ConcurrentHashMap<>());
+			if (attacker != null) {
+				map.put(to.getUniqueId(), attacker.getUniqueId());
 			} else {
-				magicDetection.whoGave.get(effect).put(to.getUniqueId(), null);
+				map.remove(to.getUniqueId());
 			}
 		});
 	}
 
+	/**
+	 * Block combat effect handling
+	 * @param hashCode block hashcode
+	 * @param to entity
+	 * @param effectList list of effects
+	 */
 	public static void handleEffects(int hashCode, @NotNull Entity to, @NotNull List<@NotNull PotionEffectType> effectList) {
 		MagicDetection magicDetection = fluffy.getMagicDetection();
 		if (magicDetection == null) return;
 		effectList.forEach(effect -> {
-			magicDetection.whoGave.putIfAbsent(effect, new HashMap<>());
-			magicDetection.whoGave.get(effect).put(to.getUniqueId(), hashCode);
+			magicDetection.whoGave.computeIfAbsent(effect, k -> new ConcurrentHashMap<>())
+					.put(to.getUniqueId(), hashCode);
 		});
 	}
 
@@ -97,6 +113,22 @@ public class MagicDetection implements Listener {
 			BeginCombatListener.handle(player, attacker, null, CombatCause.LINGERING_POTION, 0);
 		}
 	}
+	private static boolean willTriggerCombat(AreaEffectCloud areaEffectCloud, Player entity) {
+		CombatConfig combatConfig = fluffy.getCombatConfig();
+
+		ProjectileSource source = areaEffectCloud.getSource();
+		if (source == null) {
+			return false;
+		}
+
+		List<PotionEffectType> types = effects(areaEffectCloud);
+		List<PotionEffectType> combat = combatConfig.getPotionsToBeginCombat();
+		boolean isCombatEnabling = isCombat(types, combat);
+		if (!isCombatEnabling) {
+			return false;
+		}
+        return !(source instanceof LivingEntity livingEntity);
+    }
 
 	private static boolean isCombat(List<PotionEffectType> types, List<PotionEffectType> combatPotions) {
 		for (PotionEffectType type : types) {
@@ -162,7 +194,24 @@ public class MagicDetection implements Listener {
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	private static boolean willTriggerCombat(ThrownPotion potion, LivingEntity entity) {
+		if (!(entity instanceof Player player)) {
+			return false;
+		}
+		CombatConfig combatConfig = fluffy.getCombatConfig();
+		ProjectileSource source = potion.getShooter();
+		if (source instanceof BlockProjectileSource && !combatConfig.isDispenserSplashPotionCombat()) {
+			return false;
+		}
+		List<PotionEffectType> types = effects(potion);
+		boolean isCombatEnabling = isCombat(types, fluffy.getCombatConfig().getPotionsToBeginCombat());
+		if (!isCombatEnabling) {
+			return false;
+		}
+        return source instanceof Player attacker;
+    }
+
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onPotionSplash(PotionSplashEvent event) {
 		CombatConfig combatConfig = fluffy.getCombatConfig();
 		if (!combatConfig.isSplashPotionDetection()) {
@@ -172,20 +221,50 @@ public class MagicDetection implements Listener {
 		if (event.getAffectedEntities().isEmpty()) {
 			return;
 		}
+
 		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR).toList()) {
+
+			if (willTriggerCombat(event.getPotion(), livingEntity)) {
+				if (livingEntity instanceof Player victim) {
+					ProjectileSource source = event.getPotion().getShooter();
+
+					PreCombatDamageUsingThrownPotionEvent preDamageEvent = new PreCombatDamageUsingThrownPotionEvent(
+							fluffy, victim, (Player) source, event.getPotion().getItem(), event.getPotion());
+					preDamageEvent.callEvent();
+					if (preDamageEvent.isCancelled()){
+						event.setIntensity(victim, 0);
+						continue;
+					}
+				}
+			}
+
 			handleSplash(event.getPotion(), livingEntity);
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onAreaEffect(AreaEffectCloudApplyEvent event) {
 		AreaEffectCloud cloud = event.getEntity();
 		for (LivingEntity livingEntity : event.getAffectedEntities().stream().filter(entity -> entity instanceof Player player && player.getGameMode() != GameMode.CREATIVE && player.getGameMode() != GameMode.SPECTATOR).toList()) {
+
+			if (livingEntity instanceof Player victim) {
+				if (willTriggerCombat(event.getEntity(), victim)) {
+
+					PreCombatDamageUsingAreaEffectCloudEvent preDamageEvent = new PreCombatDamageUsingAreaEffectCloudEvent(
+							fluffy, victim, (Player) cloud.getSource(), null, cloud);
+					preDamageEvent.callEvent();
+					if (preDamageEvent.isCancelled()){
+						event.getAffectedEntities().remove(victim);
+						continue;
+					}
+				}
+			}
+
 			handleEffectCloud(cloud, livingEntity);
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onMagicDamageMore(EntityDamageByEntityEvent event) {
 		if (event.getDamager() instanceof AreaEffectCloud || event.getDamager() instanceof ThrownPotion) {
 			return;
@@ -226,11 +305,21 @@ public class MagicDetection implements Listener {
 			BeginCombatListener.handle(victim, blockUser, CombatCause.EFFECT_STATUS);
 		} else if (who instanceof UUID uuid) {
 			OfflinePlayer player = fluffy.getServer().getOfflinePlayer(uuid);
+
+			PreCombatDamageEvent preDamageEvent = new PreCombatDamageEvent(
+					fluffy, victim, player, CombatCause.EFFECT_STATUS, null);
+			preDamageEvent.callEvent();
+			if (preDamageEvent.isCancelled()) {
+				event.setCancelled(true);
+				return;
+			}
+
+
 			BeginCombatListener.handle(victim, player, null, CombatCause.EFFECT_STATUS, event.getFinalDamage());
 		}
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onMagicDamage(EntityDamageByEntityEvent event) {
 		if (!(event.getEntity() instanceof Player player)) {
 			return;
@@ -272,6 +361,15 @@ public class MagicDetection implements Listener {
 				handleEffects(livingEntity, player, types);
 			}
 			if (source instanceof Player attacker) {
+
+				PreCombatDamageEvent preDamageEvent = new PreCombatDamageEvent(
+						fluffy, player, attacker, CombatCause.SPLASH_POTION, null);
+				preDamageEvent.callEvent();
+				if (preDamageEvent.isCancelled()) {
+					event.setCancelled(true);
+					return;
+				}
+
 				BeginCombatListener.handle(player, attacker, null, CombatCause.SPLASH_POTION, event.getFinalDamage());
 			}
 		}

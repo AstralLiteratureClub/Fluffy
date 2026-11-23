@@ -129,8 +129,8 @@ public class CombatTag {
 	}
 
 	/**
-	 * Returns true if given player is in combat and not dead
-	 * @param playerId player
+	 * Returns true if given getPlayer is in combat and not dead
+	 * @param playerId getPlayer
 	 * @return true if dead after tag
 	 */
 	public boolean isActive(UUID playerId) {
@@ -145,8 +145,8 @@ public class CombatTag {
 		return false;
 	}
 	/**
-	 * Returns true if given player is in combat and not dead
-	 * @param player player
+	 * Returns true if given getPlayer is in combat and not dead
+	 * @param player getPlayer
 	 * @return true if dead after tag
 	 */
 	public boolean isActive(Player player) {

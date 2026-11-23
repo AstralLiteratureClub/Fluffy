@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * CombatLogEvent is triggered when the player
+ * CombatLogEvent is triggered when the getPlayer
  *  is ion combat and quits from the server.
  *
  * @author Antritus
@@ -21,7 +21,7 @@ public class CombatLogEvent extends AbstractListCombatEvent implements Cancellab
 
 	/**
 	 * -- GETTER --
-	 *  Returns the player who left the server
+	 *  Returns the getPlayer who left the server
 	 *
 	 */
 	@Getter

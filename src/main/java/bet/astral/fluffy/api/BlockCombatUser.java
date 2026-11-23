@@ -39,7 +39,7 @@ public class BlockCombatUser extends CombatUser {
 	}
 
 	/**
-	 * Returns null as blocks don't have player forms
+	 * Returns null as blocks don't have getPlayer forms
 	 * @return null
 	 */
 	@Override

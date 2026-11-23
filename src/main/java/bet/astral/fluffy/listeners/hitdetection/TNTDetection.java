@@ -1,15 +1,19 @@
 package bet.astral.fluffy.listeners.hitdetection;
 
+import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.events.damage.CombatDamageUsingTNTEvent;
+import bet.astral.fluffy.events.damage.combat.CombatDamageUsingTNTEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingTNTEvent;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.combat.BeginCombatListener;
-import bet.astral.fluffy.FluffyCombat;
 import bet.astral.more4j.tuples.Pair;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.jeff_media.morepersistentdatatypes.DataType;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Bed;
@@ -27,7 +31,9 @@ import org.bukkit.projectiles.ProjectileSource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @IgnoreRegistration
 public class TNTDetection implements Listener {
@@ -35,14 +41,14 @@ public class TNTDetection implements Listener {
     public static final NamespacedKey FLUFFY_TNT_PRIMER_BLOCK = new NamespacedKey("fluffy", "tnt_primer_block");
     public static final NamespacedKey FLUFFY_TNT_LOCATION = new NamespacedKey("fluffy", "tnt_location");
 
-    protected final Map<UUID, UUID> crystalOwners = new HashMap<>();
-    public final Map<TNTPrimed, TNTPrimed> tntOwners = new HashMap<>();
-    public final Map<TNTPrimed, UUID> anchorOwners = new HashMap<>();
-    public final Map<TNTPrimed, UUID> bedOwners = new HashMap<>();
-    public final Map<TNTPrimed, UUID> fireOwners = new HashMap<>();
-    protected final Map<Location, Entity> primers = new HashMap<>();
-    private final Map<Location, Block> blockPrimers = new HashMap<>();
-    private static final Map<Location, Pair<Long, Block>> CACHED_BLOCK_PRIMERS = new HashMap<>();
+    protected final Map<UUID, UUID> crystalOwners = new ConcurrentHashMap<>();
+    public final Map<TNTPrimed, TNTPrimed> tntOwners = new ConcurrentHashMap<>();
+    public final Map<TNTPrimed, UUID> anchorOwners = new ConcurrentHashMap<>();
+    public final Map<TNTPrimed, UUID> bedOwners = new ConcurrentHashMap<>();
+    public final Map<TNTPrimed, UUID> fireOwners = new ConcurrentHashMap<>();
+    protected final Map<Location, Entity> primers = new ConcurrentHashMap<>();
+    private final Map<Location, Block> blockPrimers = new ConcurrentHashMap<>();
+    private static final Map<Location, Pair<Long, Block>> CACHED_BLOCK_PRIMERS = new ConcurrentHashMap<>();
 
     private final FluffyCombat fluffy;
     private final CrystalDetection crystalDetection;
@@ -64,7 +70,7 @@ public class TNTDetection implements Listener {
         if (who == null) {
             return null;
         }
-        Entity entity = Bukkit.getEntity(who);
+        Entity entity = tntPrimed.getWorld().getEntity(who);
         if (entity == null) {
             return null;
         }
@@ -90,7 +96,7 @@ public class TNTDetection implements Listener {
             }
             return cachedType.getSecond();
         }
-        return Bukkit.getEntity(who);
+        return tntPrimed.getWorld().getEntity(who);
     }
 
     public static @Nullable Block getBlockPrimer(TNTPrimed tntPrimed) {
@@ -342,7 +348,7 @@ public class TNTDetection implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     private void onTNTDamage(@NotNull EntityDamageByEntityEvent event) {
         if (!fluffy.getCombatConfig().isTNTDetection()) {
             return;
@@ -362,6 +368,16 @@ public class TNTDetection implements Listener {
                     if (!fluffy.getCombatConfig().isTNTDetection()) {
                         return;
                     }
+
+                    PreCombatDamageUsingTNTEvent preDamageEvent = new PreCombatDamageUsingTNTEvent(
+                            fluffy, victim, attacker, null, tnt);
+                    preDamageEvent.callEvent();
+                    if (preDamageEvent.isCancelled()) {
+                        event.setCancelled(true);
+                        return;
+                    }
+
+
                     BeginCombatListener.handle(victim, attacker, null, CombatCause.TNT, null, event.getFinalDamage());
                     CombatTag combatTag = fluffy.getCombatManager().getLatest(victim);
                     if (combatTag == null) {

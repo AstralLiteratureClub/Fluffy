@@ -3,7 +3,8 @@ package bet.astral.fluffy.listeners.hitdetection;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.CombatCause;
 import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.events.damage.CombatDamageUsingBedEvent;
+import bet.astral.fluffy.events.damage.combat.CombatDamageUsingBedEvent;
+import bet.astral.fluffy.events.damage.precombat.PreCombatDamageUsingBedEvent;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.combat.BeginCombatListener;
 import org.bukkit.Location;
@@ -21,23 +22,24 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 @IgnoreRegistration
 public class BedDetection implements Listener {
 	private final FluffyCombat fluffy;
-	public final Map<Location, BedTag> detectionMap = new HashMap<>();
+	public final Map<Location, BedTag> detectionMap = new ConcurrentHashMap<>();
 
 	public BedDetection(FluffyCombat fluffy) {
 		this.fluffy = fluffy;
 	}
 
 	public void clear(Location location){
+		if (location == null) return;
 		BedTag tag = detectionMap.get(location);
 		if (tag != null){
-			detectionMap.remove(tag.headLocation);
-			detectionMap.remove(tag.bodyLocation);
+			if (tag.headLocation != null) detectionMap.remove(tag.headLocation);
+			if (tag.bodyLocation != null) detectionMap.remove(tag.bodyLocation);
 		}
 	}
 
@@ -90,8 +92,8 @@ public class BedDetection implements Listener {
 		Location headLoc = headBed != null ? headBed.getLocation().toBlockLocation() : null;
 		Location footLoc = footBed != null ? footBed.getLocation().toBlockLocation() : null;
 		BedTag tag = new BedTag(headLoc, footLoc, player, itemStack);
-		detectionMap.put(headLoc, tag);
-		detectionMap.put(footLoc, tag);
+		if (headLoc != null) detectionMap.put(headLoc, tag);
+		if (footLoc != null) detectionMap.put(footLoc, tag);
 		fluffy.getServer().getAsyncScheduler().runDelayed(fluffy,
 				(x) -> clear(headLoc != null ? headLoc : footLoc),
 				2,
@@ -99,7 +101,7 @@ public class BedDetection implements Listener {
 		);
 	}
 
-	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+	@EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
 	private void onBedExplode(EntityDamageByBlockEvent event) {
 		if (!fluffy.getCombatConfig().isBedDetection()) {
 			return;
@@ -125,6 +127,15 @@ public class BedDetection implements Listener {
 		if (bedTag.owner.getUniqueId().equals(victim.getUniqueId()) && !FluffyCombat.debug){
 			return;
 		}
+
+		PreCombatDamageUsingBedEvent preCombatDamageEvent = new PreCombatDamageUsingBedEvent(
+				fluffy, victim, bedTag.owner, state, event.getDamager(), bedTag.itemStack);
+		preCombatDamageEvent.callEvent();
+		if (preCombatDamageEvent.isCancelled()){
+			event.setCancelled(true);
+			return;
+		}
+
 
 		ItemStack itemStack = bedTag.itemStack;
 		BeginCombatListener.handle(victim, bedTag.owner, location.getBlock(), CombatCause.BED, itemStack, event.getFinalDamage());

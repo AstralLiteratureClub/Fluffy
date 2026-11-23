@@ -25,38 +25,47 @@ public interface Statistic extends PlaceholderValue {
 	@Nullable
 	StatisticType getType();
 	boolean canBeReset();
+	boolean isCacheOnly();
 
 	@NotNull
 	static Statistic of(@NotNull String name){
-		return new StatisticImpl(name, true, false, null);
+		return new StatisticImpl(name, true, false, null, false);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, StatisticType type){
-		return new StatisticImpl(name, true, false, type);
+		return new StatisticImpl(name, true, false, type, false);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, boolean canReset, boolean canOnlyIncrement){
-		return new StatisticImpl(name, canReset, canOnlyIncrement, null);
+		return new StatisticImpl(name, canReset, canOnlyIncrement, null, false);
+	}
+	@NotNull
+	static Statistic of(@NotNull String name, boolean canReset, boolean canOnlyIncrement, boolean cacheOnly){
+		return new StatisticImpl(name, canReset, canOnlyIncrement, null, cacheOnly);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, StatisticType type, boolean canReset, boolean canOnlyIncrement){
-		return new StatisticImpl(name, canReset, canOnlyIncrement, type);
+		return new StatisticImpl(name, canReset, canOnlyIncrement, type, false);
+	}
+	@NotNull
+	static Statistic of(@NotNull String name, StatisticType type, boolean canReset, boolean canOnlyIncrement, boolean cacheOnly){
+		return new StatisticImpl(name, canReset, canOnlyIncrement, type, cacheOnly);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, @NotNull Description description){
-		return new StatisticDescriptionImpl(name, true, false, null, description);
+		return new StatisticDescriptionImpl(name, true, false, false, null, description);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, StatisticType statisticType, @NotNull Description description){
-		return new StatisticDescriptionImpl(name, true, false, statisticType, description);
+		return new StatisticDescriptionImpl(name, true, false, false, statisticType, description);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, boolean canReset, boolean canOnlyIncrement, @NotNull Description description){
-		return new StatisticDescriptionImpl(name, canReset, canOnlyIncrement, null, description);
+		return new StatisticDescriptionImpl(name, canReset, canOnlyIncrement, false, null, description);
 	}
 	@NotNull
 	static Statistic of(@NotNull String name, boolean canReset, boolean canOnlyIncrement, StatisticType type, @NotNull Description description){
-		return new StatisticDescriptionImpl(name, canReset, canOnlyIncrement, type, description);
+		return new StatisticDescriptionImpl(name, canReset, canOnlyIncrement, false, type, description);
 	}
 
 	@Override
@@ -70,11 +79,13 @@ public interface Statistic extends PlaceholderValue {
 		private final boolean canBeReset;
 		private final boolean canOnlyIncrement;
 		private final StatisticType statisticType;
-		protected StatisticImpl(@NotNull String name, boolean canBeReset, boolean canOnlyIncrement, StatisticType statisticType){
+		private final boolean cacheOnly;
+		protected StatisticImpl(@NotNull String name, boolean canBeReset, boolean canOnlyIncrement, StatisticType statisticType, boolean cacheOnly){
 			this.name = name;
             this.canBeReset = canBeReset;
 			this.canOnlyIncrement = canOnlyIncrement;
             this.statisticType = statisticType;
+			this.cacheOnly = cacheOnly;
         }
 
 		@Override
@@ -98,6 +109,11 @@ public interface Statistic extends PlaceholderValue {
 		}
 
 		@Override
+		public boolean isCacheOnly() {
+			return cacheOnly;
+		}
+
+		@Override
 		public int hashCode() {
 			return Objects.hashCode(name) * 11;
 		}
@@ -110,8 +126,8 @@ public interface Statistic extends PlaceholderValue {
 	class StatisticDescriptionImpl extends StatisticImpl implements StatisticDescription {
 		private final Description description;
 
-		protected StatisticDescriptionImpl(@NotNull String name, boolean canReset, boolean canOnlyIncrement, StatisticType statisticType, Description description) {
-			super(name, canReset, canOnlyIncrement, statisticType);
+		protected StatisticDescriptionImpl(@NotNull String name, boolean canReset, boolean canOnlyIncrement, boolean cacheOnly, StatisticType statisticType, Description description) {
+			super(name, canReset, canOnlyIncrement, statisticType, cacheOnly);
 			this.description = description;
 		}
 

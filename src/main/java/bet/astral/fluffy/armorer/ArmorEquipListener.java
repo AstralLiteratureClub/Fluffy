@@ -17,16 +17,15 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ArmorEquipListener implements Listener {
 
     private final Plugin plugin;
-    private final Map<UUID, ItemStack[]> lastArmor = new HashMap<>();
+    private final Map<UUID, ItemStack[]> lastArmor = new ConcurrentHashMap<>();
 
     public ArmorEquipListener(Plugin plugin) {
         this.plugin = plugin;
@@ -47,7 +46,7 @@ public class ArmorEquipListener implements Listener {
 
         Player player = (Player) event.getWhoClicked();
 
-        // Check if clicking in player inventory
+        // Check if clicking in getPlayer inventory
         if (event.getInventory().getType() != InventoryType.CRAFTING &&
                 event.getInventory().getType() != InventoryType.PLAYER) {
             return;
@@ -66,21 +65,18 @@ public class ArmorEquipListener implements Listener {
             ArmorEquipEvent.ArmorType armorType = ArmorEquipEvent.ArmorType.getByItemStack(clickedItem);
             if (armorType != null) {
                 // Schedule to check after the event completes
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        PlayerInventory inv = player.getInventory();
-                        ItemStack newArmor = inv.getItem(armorType.getSlot());
-                        ItemStack oldArmor = lastArmor.containsKey(player.getUniqueId()) ?
-                                lastArmor.get(player.getUniqueId())[getArmorIndex(armorType)] : null;
+                player.getScheduler().runDelayed(plugin, task -> {
+                    PlayerInventory inv = player.getInventory();
+                    ItemStack newArmor = inv.getItem(armorType.getSlot());
+                    ItemStack oldArmor = lastArmor.containsKey(player.getUniqueId()) ?
+                            lastArmor.get(player.getUniqueId())[getArmorIndex(armorType)] : null;
 
-                        if (!isSameItem(oldArmor, newArmor)) {
-                            fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.SHIFT_CLICK,
-                                    armorType, oldArmor, newArmor);
-                        }
-                        updateLastArmor(player);
+                    if (!isSameItem(oldArmor, newArmor)) {
+                        fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.SHIFT_CLICK,
+                                armorType, oldArmor, newArmor);
                     }
-                }.runTaskLater(plugin, 1L);
+                    updateLastArmor(player);
+                }, null, 1L);
                 return;
             }
         }
@@ -89,21 +85,18 @@ public class ArmorEquipListener implements Listener {
         if (isArmorSlot) {
             ArmorEquipEvent.ArmorType armorType = getArmorTypeFromSlot(rawSlot);
             if (armorType != null) {
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        PlayerInventory inv = player.getInventory();
-                        ItemStack newArmor = inv.getItem(armorType.getSlot());
-                        ItemStack oldArmor = lastArmor.containsKey(player.getUniqueId()) ?
-                                lastArmor.get(player.getUniqueId())[getArmorIndex(armorType)] : null;
+                player.getScheduler().runDelayed(plugin, task -> {
+                    PlayerInventory inv = player.getInventory();
+                    ItemStack newArmor = inv.getItem(armorType.getSlot());
+                    ItemStack oldArmor = lastArmor.containsKey(player.getUniqueId()) ?
+                            lastArmor.get(player.getUniqueId())[getArmorIndex(armorType)] : null;
 
-                        if (!isSameItem(oldArmor, newArmor)) {
-                            fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.INVENTORY_DRAG,
-                                    armorType, oldArmor, newArmor);
-                        }
-                        updateLastArmor(player);
+                    if (!isSameItem(oldArmor, newArmor)) {
+                        fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.INVENTORY_DRAG,
+                                armorType, oldArmor, newArmor);
                     }
-                }.runTaskLater(plugin, 1L);
+                    updateLastArmor(player);
+                }, null, 1L);
             }
         }
     }
@@ -140,24 +133,21 @@ public class ArmorEquipListener implements Listener {
                 ArmorEquipEvent.EquipMethod.RIGHT_CLICK;
 
         // Schedule check after event completes
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                ItemStack newArmor = inv.getItem(armorType.getSlot());
+        player.getScheduler().runDelayed(plugin, task -> {
+            ItemStack newArmor = inv.getItem(armorType.getSlot());
 
-                if (!isSameItem(currentArmor, newArmor)) {
-                    ArmorEquipEvent armorEvent = fireArmorEquipEvent(player, method,
-                            armorType, currentArmor, newArmor);
+            if (!isSameItem(currentArmor, newArmor)) {
+                ArmorEquipEvent armorEvent = fireArmorEquipEvent(player, method,
+                        armorType, currentArmor, newArmor);
 
-                    // If event was cancelled, revert the change
-                    if (armorEvent != null && armorEvent.isCancelled()) {
-                        inv.setItem(armorType.getSlot(), currentArmor);
-                        player.getInventory().addItem(newArmor);
-                    }
+                // If event was cancelled, revert the change
+                if (armorEvent != null && armorEvent.isCancelled()) {
+                    inv.setItem(armorType.getSlot(), currentArmor);
+                    player.getInventory().addItem(newArmor);
                 }
-                updateLastArmor(player);
             }
-        }.runTaskLater(plugin, 1L);
+            updateLastArmor(player);
+        }, null, 1L);
     }
 
     // ====================================================================
@@ -214,21 +204,18 @@ public class ArmorEquipListener implements Listener {
         Player player = event.getPlayer();
         ItemStack[] currentArmor = player.getInventory().getArmorContents().clone();
 
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                ItemStack[] newArmor = player.getInventory().getArmorContents();
+        player.getScheduler().runDelayed(plugin, task -> {
+            ItemStack[] newArmor = player.getInventory().getArmorContents();
 
-                for (int i = 0; i < 4; i++) {
-                    if (!isSameItem(currentArmor[i], newArmor[i])) {
-                        ArmorEquipEvent.ArmorType armorType = ArmorEquipEvent.ArmorType.values()[3 - i];
-                        fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.COMMAND,
-                                armorType, currentArmor[i], newArmor[i]);
-                    }
+            for (int i = 0; i < 4; i++) {
+                if (!isSameItem(currentArmor[i], newArmor[i])) {
+                    ArmorEquipEvent.ArmorType armorType = ArmorEquipEvent.ArmorType.values()[3 - i];
+                    fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.COMMAND,
+                            armorType, currentArmor[i], newArmor[i]);
                 }
-                updateLastArmor(player);
             }
-        }.runTaskLater(plugin, 1L);
+            updateLastArmor(player);
+        }, null, 1L);
     }
 
     // ====================================================================
@@ -258,12 +245,9 @@ public class ArmorEquipListener implements Listener {
 
         if (!event.getKeepInventory()) {
             // Player loses armor
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    updateLastArmor(player);
-                }
-            }.runTaskLater(plugin, 1L);
+            player.getScheduler().runDelayed(plugin, task -> {
+                updateLastArmor(player);
+            }, null, 1L);
         }
     }
 
@@ -285,24 +269,21 @@ public class ArmorEquipListener implements Listener {
             return;
         }
 
-        // Check if player's armor slot is empty and item might auto-equip
+        // Check if getPlayer's armor slot is empty and item might auto-equip
         PlayerInventory inv = player.getInventory();
         ItemStack currentArmor = inv.getItem(armorType.getSlot());
 
         if (currentArmor == null || currentArmor.getType() == Material.AIR) {
             // Might auto-equip, check after pickup
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    ItemStack newArmor = inv.getItem(armorType.getSlot());
+            player.getScheduler().runDelayed(plugin, task -> {
+                ItemStack newArmor = inv.getItem(armorType.getSlot());
 
-                    if (isSameItem(item, newArmor)) {
-                        fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.PICKUP,
-                                armorType, null, newArmor);
-                        updateLastArmor(player);
-                    }
+                if (isSameItem(item, newArmor)) {
+                    fireArmorEquipEvent(player, ArmorEquipEvent.EquipMethod.PICKUP,
+                            armorType, null, newArmor);
+                    updateLastArmor(player);
                 }
-            }.runTaskLater(plugin, 1L);
+            }, null, 1L);
         }
     }
 
@@ -311,14 +292,11 @@ public class ArmorEquipListener implements Listener {
     // ====================================================================
 
     private void startArmorCheckTask() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    checkArmorChange(player);
-                }
+        Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, task -> {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                player.getScheduler().run(plugin, pTask -> checkArmorChange(player), null);
             }
-        }.runTaskTimer(plugin, 20L, 20L); // Check every second
+        }, 20L, 20L); // Check every second
     }
 
     private void checkArmorChange(Player player) {
@@ -381,7 +359,7 @@ public class ArmorEquipListener implements Listener {
     }
 
     /**
-     * Clean up player data when they leave
+     * Clean up getPlayer data when they leave
      */
     @EventHandler
     public void onPlayerQuit(org.bukkit.event.player.PlayerQuitEvent event) {

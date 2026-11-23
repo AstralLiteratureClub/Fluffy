@@ -4,17 +4,17 @@ import bet.astral.aura.api.color.VanillaGlowColor;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.setting.Setting;
 import bet.astral.fluffy.statistic.Account;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static lombok.AccessLevel.NONE;
 
@@ -33,7 +33,7 @@ public class CombatUser {
 
 	private Account statisticsAccount = null;
 	@Setter(value = NONE)
-	private Map<UUID, Setting<?>> settings = new LinkedHashMap<>();
+	private Map<UUID, Setting<?>> settings = new ConcurrentHashMap<>();
 
 	/*
 	 * Combat helpers
@@ -41,11 +41,11 @@ public class CombatUser {
 
 	private UUID lastFireDamage = null;
 
-	private BukkitTask taskFlightTimer;
+	private ScheduledTask taskFlightTimer;
 	private int flightTimer;
 
-	private BukkitTask taskTotemTimer;
-	private BukkitTask taskRejoinTimer;
+	private ScheduledTask taskTotemTimer;
+	private ScheduledTask taskRejoinTimer;
 
 	/*
 	 * Totem of Undying counting
@@ -57,7 +57,7 @@ public class CombatUser {
 	private boolean isOffline = false;
 	private int rejoinTimer = -1;
 
-	private final Map<String, Object> data = new LinkedHashMap<>();
+	private final Map<String, Object> data = new ConcurrentHashMap<>();
 	@Getter
 	private UUID uniqueId;
 	private FluffyCombat fluffyCombat;
@@ -77,6 +77,9 @@ public class CombatUser {
 	private VanillaGlowColor taggedGlowColor = null;
 	@Getter(NONE)
 	private VanillaGlowColor rejoinedGlowColor = null;
+
+	private boolean wasNakedAtFightStart = false;
+	private boolean equippedArmorInFight = false;
 
 	/**
 	 * Generates new user lol
@@ -100,7 +103,7 @@ public class CombatUser {
 	}
 
 	/**
-	 * Gets offline player using the uniqueId and getServer()#getOfflinePlayer(id)
+	 * Gets offline getPlayer using the uniqueId and getServer()#getOfflinePlayer(id)
 	 * @see #getUniqueId()
 	 * @see org.bukkit.Server#getOfflinePlayer(UUID)
 	 * @return server

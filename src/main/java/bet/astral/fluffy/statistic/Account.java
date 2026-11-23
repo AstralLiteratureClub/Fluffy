@@ -1,8 +1,8 @@
 package bet.astral.fluffy.statistic;
 
 import bet.astral.messenger.v2.placeholder.Placeholder;
-import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import bet.astral.messenger.v2.placeholder.Placeholderable;
+import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
@@ -25,6 +25,14 @@ public interface Account extends Placeholderable {
 	void setDefault(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount);
 	CompletableFuture<Void> delete(Statistic statistic);
 	CompletableFuture<Void> save();
+
+	void addCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount);
+	void incrementCacheOnly(Statistic statistic);
+	void decrementCacheOnly(Statistic statistic);
+	void removeCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount);
+	void resetCacheOnly(Statistic statistic);
+	void setCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount);
+	void setDefaultCacheOnly(Statistic statistic, @Range(from = -1, to = Integer.MAX_VALUE) int amount);
 
 	UUID getId();
 

@@ -13,19 +13,20 @@ import bet.astral.fluffy.events.player.PlayerCombatEndEvent;
 import bet.astral.fluffy.events.player.PlayerCombatFullEndEvent;
 import bet.astral.fluffy.messenger.Translations;
 import bet.astral.more4j.tuples.Quartet;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * @author Antritus
@@ -48,10 +49,10 @@ public final class CombatManager implements Manager {
     }
 
     private final FluffyCombat main;
-    private BukkitTask task;
-    private final Map<String, CombatTag> tags = new LinkedHashMap<>();
-    private volatile Map<UUID, CombatTag> latest = new HashMap<>();
-    private final Map<UUID, Boolean> alreadyEnded = new HashMap<>();
+    private ScheduledTask task;
+    private final Map<String, CombatTag> tags = new ConcurrentHashMap<>();
+    private volatile Map<UUID, CombatTag> latest = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> alreadyEnded = new ConcurrentHashMap<>();
 
     /**
      * Creates new CombatManager instance.
@@ -70,20 +71,20 @@ public final class CombatManager implements Manager {
      * @see FluffyCombat#onEnable()
      */
     public void onEnable() {
-        task = new BukkitRunnable() {
+        task = Bukkit.getGlobalRegionScheduler().runAtFixedRate(main, new Consumer<>() {
             final Set<UUID> ended = new HashSet<>();
 
             /**
-             * Maybe switching to a thread per player would be possible, but it's not something in my mind currently.
+             * Maybe switching to a thread per getPlayer would be possible, but it's not something in my mind currently.
              */
             @Override
-            public void run() {
+            public void accept(ScheduledTask scheduledTask) {
                 if (FluffyCombat.emergencyStop) {
                     ended.clear();
                     alreadyEnded.clear();
                     tags.clear();
                     latest.clear();
-                    task.cancel();
+                    scheduledTask.cancel();
                     return;
                 }
                 try {
@@ -103,7 +104,7 @@ public final class CombatManager implements Manager {
                     CombatConfig config = main.getCombatConfig();
                     Set<String> deleteSet = new LinkedHashSet<>();
                     List<String> nullList = new ArrayList<>();
-                    Map<UUID, CombatTag> latest = new HashMap<>();
+                    Map<UUID, CombatTag> latest = new ConcurrentHashMap<>();
                     Map<String, List<CombatTag>> userTags = new HashMap<>();
                     Map<CombatTag, Quartet<UUID, Boolean, UUID, Boolean>> combatEnded = new HashMap<>();
 
@@ -282,7 +283,7 @@ public final class CombatManager implements Manager {
                     getMain().getComponentLogger().error("Error accorded while running combat timer!", e);
                 }
             }
-        }.runTaskTimer(main, 20, TICK_TIMER);
+        }, 20, TICK_TIMER);
     }
 
     private void handleHookTag(CombatUser user, CombatUser secondUser) {
@@ -401,8 +402,8 @@ public final class CombatManager implements Manager {
      * Returns true if the given players have no combat tag.
      * This is checked by using getTag(..., ...)
      *
-     * @param player  player
-     * @param player2 player 2
+     * @param player  getPlayer
+     * @param player2 getPlayer 2
      * @return is tag from getTag() null or not
      * @see #getTag(OfflinePlayer, OfflinePlayer)
      */
@@ -414,7 +415,7 @@ public final class CombatManager implements Manager {
      * Returns true if the given players have no combat tag.
      * This is checked by using getTag(..., ...)
      *
-     * @param player player
+     * @param player getPlayer
      * @param block  block
      * @return is tag from getTag() null or not
      * @see #getTag(OfflinePlayer, OfflinePlayer)
@@ -437,12 +438,12 @@ public final class CombatManager implements Manager {
 
 
     /**
-     * Checks using player-player2 if tag exists,
+     * Checks using getPlayer-player2 if tag exists,
      * if not it flips the players around to see.
      * If no tag is found will return null.
      *
-     * @param player  player
-     * @param player2 player-2
+     * @param player  getPlayer
+     * @param player2 getPlayer-2
      * @return combat tag, null if no tag is found.
      */
     @Nullable
@@ -455,10 +456,10 @@ public final class CombatManager implements Manager {
     }
 
     /**
-     * Checks using player-block.hashCode() if tag exists,
+     * Checks using getPlayer-block.hashCode() if tag exists,
      * If no tag is found will return null.
      *
-     * @param player player
+     * @param player getPlayer
      * @param block  block
      * @return combat tag, null if no tag is found.
      */
@@ -557,10 +558,10 @@ public final class CombatManager implements Manager {
 
 
     /**
-     * Returns all tags where player is part of.
+     * Returns all tags where getPlayer is part of.
      *
-     * @param player player
-     * @return empty list if none found, else all tags where player is in the key
+     * @param player getPlayer
+     * @return empty list if none found, else all tags where getPlayer is in the key
      */
     public synchronized List<CombatTag> getTags(OfflinePlayer player) {
         List<CombatTag> returnList = new ArrayList<>();
@@ -573,10 +574,10 @@ public final class CombatManager implements Manager {
     }
 
     /**
-     * Returns all tags where player is part of.
+     * Returns all tags where getPlayer is part of.
      *
-     * @param player player
-     * @return empty list if none found, else all tags where player is in the key
+     * @param player getPlayer
+     * @return empty list if none found, else all tags where getPlayer is in the key
      */
     public synchronized List<CombatTag> getTags(UUID player) {
         List<CombatTag> returnList = new ArrayList<>();
@@ -589,9 +590,9 @@ public final class CombatManager implements Manager {
     }
 
     /**
-     * Checks keys and tries to find any key that contains the id of the player
+     * Checks keys and tries to find any key that contains the id of the getPlayer
      *
-     * @param player player
+     * @param player getPlayer
      * @return found tags
      */
     public synchronized boolean hasTags(UUID player) {
@@ -606,9 +607,9 @@ public final class CombatManager implements Manager {
     }
 
     /**
-     * Checks keys and tries to find any key that contains the id of the player
+     * Checks keys and tries to find any key that contains the id of the getPlayer
      *
-     * @param player player
+     * @param player getPlayer
      * @return found tags
      */
     public synchronized boolean hasTags(OfflinePlayer player) {
@@ -638,8 +639,8 @@ public final class CombatManager implements Manager {
     /**
      * Generates players uniqueIds to new the format of tags string id.
      *
-     * @param player  player
-     * @param player2 player 2
+     * @param player  getPlayer
+     * @param player2 getPlayer 2
      * @return id format
      */
     private synchronized String toId(OfflinePlayer player, OfflinePlayer player2) {
@@ -661,7 +662,7 @@ public final class CombatManager implements Manager {
     /**
      * Generates players uniqueIds to new the format of tags string id.
      *
-     * @param player player
+     * @param player getPlayer
      * @param block  block
      * @return id format
      */
@@ -701,9 +702,9 @@ public final class CombatManager implements Manager {
 
 
     /**
-     * Extends the combat of a given player.
+     * Extends the combat of a given getPlayer.
      *
-     * @param uniqueId player
+     * @param uniqueId getPlayer
      */
     public void resetTagTicks(@NotNull UUID uniqueId) {
         List<CombatTag> tags = getTags(uniqueId);
@@ -716,18 +717,18 @@ public final class CombatManager implements Manager {
     }
 
     /**
-     * Extends the combat of a given player.
+     * Extends the combat of a given getPlayer.
      *
-     * @param user player
+     * @param user getPlayer
      */
     public void resetTagTicks(@NotNull Player user) {
         resetTagTicks(user.getUniqueId());
     }
 
     /**
-     * Extends the combat of a given player.
+     * Extends the combat of a given getPlayer.
      *
-     * @param user player
+     * @param user getPlayer
      */
     public void resetTagTicks(@NotNull CombatUser user) {
         resetTagTicks(user.getUniqueId());

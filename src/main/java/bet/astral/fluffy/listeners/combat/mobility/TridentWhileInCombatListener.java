@@ -3,7 +3,6 @@ package bet.astral.fluffy.listeners.combat.mobility;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.manager.CombatManager;
 import bet.astral.fluffy.messenger.Translations;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -25,6 +24,7 @@ public class TridentWhileInCombatListener implements Listener {
 		CombatManager combatManager = fluffy.getCombatManager();
 		Player player = e.getPlayer();
 		if (combatManager != null && combatManager.hasTags(player)) {
+			e.setCancelled(true);
 			Location location = player.getLocation();
 			Vector vel = player.getVelocity();
 			player.getScheduler().runDelayed(fluffy, (task) -> {
