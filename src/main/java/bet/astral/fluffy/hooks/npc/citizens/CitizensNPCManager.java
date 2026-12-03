@@ -1,6 +1,6 @@
 package bet.astral.fluffy.hooks.npc.citizens;
 
-import bet.astral.fluffy.api.CombatUser;
+import bet.astral.fluffy.api.combat.user.CombatUser;
 import bet.astral.fluffy.hooks.npc.citizens.traits.FluffyTrait;
 import bet.astral.fluffy.manager.NPCManager;
 import bet.astral.fluffy.manager.UserManager;

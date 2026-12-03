@@ -1,7 +1,7 @@
 package bet.astral.fluffy.manager;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.api.CombatUser;
+import bet.astral.fluffy.api.combat.user.CombatUser;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;

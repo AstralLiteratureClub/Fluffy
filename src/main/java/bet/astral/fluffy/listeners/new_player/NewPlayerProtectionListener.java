@@ -1,7 +1,7 @@
 package bet.astral.fluffy.listeners.new_player;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.events.damage.precombat.*;
+import bet.astral.fluffy.api.events.damage.precombat.*;
 import bet.astral.fluffy.messenger.Translations;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import org.bukkit.entity.Player;

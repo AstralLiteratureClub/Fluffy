@@ -5,7 +5,7 @@ import bet.astral.fluffy.cosmetics.Effect;
 import bet.astral.fluffy.cosmetics.EffectData;
 import bet.astral.fluffy.cosmetics.TranslationTextEffectData;
 import bet.astral.fluffy.cosmetics.manager.EffectManager;
-import bet.astral.fluffy.events.damage.death.CombatDeathEvent;
+import bet.astral.fluffy.api.events.death.CombatDeathEvent;
 import bet.astral.fluffy.manager.RegionManager;
 import bet.astral.fluffy.messenger.Placeholders;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;

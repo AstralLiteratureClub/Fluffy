@@ -2,17 +2,23 @@ package bet.astral.fluffy;
 
 import bet.astral.aura.AuraPlugin;
 import bet.astral.cloudplusplus.minecraft.paper.bootstrap.BootstrapHandler;
-import bet.astral.fluffy.api.CombatUser;
+import bet.astral.fluffy.api.combat.user.CombatUser;
+import bet.astral.fluffy.api.leaderboard.LeaderboardManager;
 import bet.astral.fluffy.configs.CombatConfig;
 import bet.astral.fluffy.cosmetics.manager.EffectManager;
 import bet.astral.fluffy.cosmetics.parser.EffectParser;
 import bet.astral.fluffy.database.ICombatLogDatabase;
 import bet.astral.fluffy.database.SQLiteCombatLogDatabase;
 import bet.astral.fluffy.database.StatisticsDatabase;
-import bet.astral.fluffy.leaderboard.LeaderboardManager;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
-import bet.astral.fluffy.listeners.block.LiquidOwnerListener;
-import bet.astral.fluffy.listeners.hitdetection.*;
+import bet.astral.fluffy.listeners.damage.block.LiquidOwnerListener;
+import bet.astral.fluffy.listeners.damage.detection.MagicDetection;
+import bet.astral.fluffy.listeners.damage.detection.TNTDetection;
+import bet.astral.fluffy.listeners.damage.detection.VoidDetection;
+import bet.astral.fluffy.listeners.damage.detection.block.AnchorDetection;
+import bet.astral.fluffy.listeners.damage.detection.block.BedDetection;
+import bet.astral.fluffy.listeners.damage.detection.block.FireDetection;
+import bet.astral.fluffy.listeners.damage.detection.entity.CrystalDetection;
 import bet.astral.fluffy.manager.*;
 import bet.astral.fluffy.messenger.DeathTranslations;
 import bet.astral.fluffy.messenger.FluffyMessenger;
@@ -216,6 +222,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     private MagicDetection magicDetection;
     private LiquidOwnerListener lavaDetection;
     private FireDetection fireDetection;
+    private VoidDetection voidDetection;
     private FileConfiguration configuration;
     private BootstrapHandler handler;
     private StatisticsDatabase statisticsDatabase;
@@ -249,7 +256,9 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     public void onEnable() {
         PaperMessenger.init(this);
         GUIMan.init(this);
-        AuraPlugin.init(this);
+        if (bet.astral.aura.api.Aura.get() == null) {
+            AuraPlugin.init(this);
+        }
         handler.init();
         reloadConfig();
         debug = getConfig().getBoolean("debug");
@@ -297,7 +306,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
 		registerListeners(new ConnectionListener(this));
 		registerListeners(new ArmorChangeListener(this));
 		registerListeners(new RegionWallListener(this));
-		registerListeners(new DeathListener(this));
+		registerListeners(new CombatDeathListener(this));
 		 */
         if (npcManager instanceof Listener listener) {
             registerListeners(listener);
@@ -312,6 +321,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         magicDetection = new MagicDetection(this);
         fireDetection = new FireDetection(this);
         lavaDetection = new LiquidOwnerListener(this);
+        voidDetection = new VoidDetection(this);
         registerListeners(
                 anchorDetection,
                 bedDetection,
@@ -319,7 +329,8 @@ public class FluffyCombat extends JavaPlugin implements Listener {
                 fireDetection,
                 tntDetection,
                 magicDetection,
-                lavaDetection
+                lavaDetection,
+                voidDetection
         );
 
         //statisticDatabase = new CombinedStatisticDatabase(this);
@@ -463,52 +474,6 @@ public class FluffyCombat extends JavaPlugin implements Listener {
             getComponentLogger().error("Couldn't scan listeners via ClassGraph", e);
         }
 
-        registerFallbackListeners();
-
-    }
-
-    private void registerFallbackListeners() {
-        Class<?>[] fallback = new Class<?>[]{
-                bet.astral.fluffy.listeners.cosmetics.ArrowTrailListener.class,
-                bet.astral.fluffy.listeners.cosmetics.DeathEffectListener.class,
-                bet.astral.fluffy.listeners.cosmetics.HitEffectListener.class,
-                bet.astral.fluffy.listeners.combat.BeginCombatListener.class,
-                bet.astral.fluffy.listeners.combat.end.CombatEndListener.class,
-                bet.astral.fluffy.listeners.ArmorChangeListener.class,
-                bet.astral.fluffy.listeners.ConnectionListener.class,
-                bet.astral.fluffy.listeners.DeathListener.class,
-                bet.astral.fluffy.listeners.combat.BreakCombatTaggedBlockListener.class,
-                bet.astral.fluffy.listeners.combat.ExecuteCommandWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.combat.QuitWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.combat.mobility.ElytraWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.combat.mobility.FlightWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.combat.mobility.TridentWhileInCombatListener.class,
-                bet.astral.fluffy.listeners.region.RegionWallListener.class,
-                bet.astral.fluffy.listeners.PickupPriorityListener.class,
-                bet.astral.fluffy.listeners.NewPlayerKeepInventoryListener.class
-        };
-        for (Class<?> clazz : fallback) {
-            if (registeredListenerClasses.contains(clazz)) {
-                continue;
-            }
-            try {
-                Listener listener = null;
-                if (isFluffyConstructorListener(clazz)) {
-                    Constructor<?> constructor = clazz.getConstructor(FluffyCombat.class);
-                    constructor.setAccessible(true);
-                    listener = (Listener) constructor.newInstance(this);
-                } else if (isEmptyConstructorListener(clazz)) {
-                    Constructor<?> constructor = clazz.getConstructor();
-                    constructor.setAccessible(true);
-                    listener = (Listener) constructor.newInstance();
-                }
-                if (listener != null) {
-                    registerListeners(listener);
-                }
-            } catch (Exception e) {
-                getComponentLogger().warn("Could not register fallback listener {}: {}", clazz.getName(), e.getMessage());
-            }
-        }
     }
 
     boolean isFluffyConstructorListener(Class<?> clazz) {

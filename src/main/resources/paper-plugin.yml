@@ -2,34 +2,31 @@ name: Fluffy
 version: '${version}'
 main: bet.astral.fluffy.FluffyCombat
 bootstrapper: bet.astral.fluffy.FluffyBootstrap
-loader -disabled: bet.astral.fluffy.FluffyLoader
+loader: bet.astral.fluffy.FluffyLoader
 api-version: '26.3'
 folia-supported: true
 authors: [Antritus]
 
 dependencies:
   server:
+    aura:
+      load: BEFORE
+      required: true
     PlaceholderAPI:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false
     Apollo-Bukkit:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false
     WorldGuard:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false
     Sentinel:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false
     Citizens:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false
     GSit:
-      # Load order is relative to the dependency. So here PlaceholderAPI loads before our plugin.
       load: BEFORE
       required: false

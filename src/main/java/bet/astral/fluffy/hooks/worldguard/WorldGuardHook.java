@@ -52,6 +52,10 @@ public class WorldGuardHook implements Hook {
                 .registerHandler(FluffyWGHandlers.COMBAT_ENTRY_HANDLER_FACTORY, null);
 
         fluffy.getMessenger().registerReceiverConverter(new WGReceiverConverter());
+
+        if (fluffy.getRegionManager() != null) {
+            fluffy.getRegionManager().onEnable();
+        }
     }
 
     @Override

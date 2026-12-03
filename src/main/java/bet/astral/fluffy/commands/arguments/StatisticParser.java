@@ -1,8 +1,8 @@
 package bet.astral.fluffy.commands.arguments;
 
-import bet.astral.fluffy.statistic.Statistic;
-import bet.astral.fluffy.statistic.StatisticDescription;
-import bet.astral.fluffy.statistic.Statistics;
+import bet.astral.fluffy.api.statistic.Statistic;
+import bet.astral.fluffy.api.statistic.StatisticDescription;
+import bet.astral.fluffy.api.statistic.Statistics;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.component.CommandComponent;
 import org.incendo.cloud.context.CommandContext;

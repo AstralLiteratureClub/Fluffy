@@ -18,7 +18,7 @@ public abstract class Connect {
     }
     public abstract Connection connect();
     public void onEnable(){ }
-    public void onDisable(){
+    public synchronized void onDisable(){
         if (connection != null) {
             try {
                 if (!connection.isClosed()) {

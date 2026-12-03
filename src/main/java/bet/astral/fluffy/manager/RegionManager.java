@@ -1,16 +1,28 @@
 package bet.astral.fluffy.manager;
 
 import bet.astral.fluffy.FluffyCombat;
+import bet.astral.fluffy.api.combat.user.BlockCombatUser;
+import bet.astral.fluffy.listeners.damage.detection.DetectionHelper;
 import bet.astral.more4j.tuples.Pair;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.type.Bed;
+import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public abstract class RegionManager implements Manager {
@@ -46,22 +58,119 @@ public abstract class RegionManager implements Manager {
         }
 
         @Override
+        public boolean canBuildWhileInCombat(Player player, Location location) {
+            return true;
+        }
+
+        @Override
+        public void markAsPlayerPlaced(Player player, Location location) {
+
+        }
+
+        @Override
+        public void markAsPlayerPlaced(Player player, Location location, BlockData originalBlockData) {
+
+        }
+
+        @Override
+        public void markAsPlayerPlaced(UUID ownerId, Location location, BlockData originalBlockData, int decayTicks) {
+
+        }
+
+        @Override
+        public void clearPlacedBlocks(Player player) {
+
+        }
+
+        @Override
+        public void clearPlacedBlocks(UUID playerId) {
+
+        }
+
+        @Override
+        public boolean canBuild(Player player, Location location) {
+            return true;
+        }
+
+        @Override
         public void clearOldLocations(Player player, Set<Location> locations) {
 
         }
     };
+
+    public record ChunkPos(UUID worldId, long chunkKey) {
+        public static ChunkPos of(Location location) {
+            return new ChunkPos(
+                    Objects.requireNonNull(location.getWorld()).getUID(),
+                    Chunk.getChunkKey(location.getBlockX() >> 4, location.getBlockZ() >> 4)
+            );
+        }
+
+        public static ChunkPos of(Chunk chunk) {
+            return new ChunkPos(chunk.getWorld().getUID(), chunk.getChunkKey());
+        }
+    }
+
+    public static final class PlacedBlock {
+        private final UUID ownerId;
+        private final Location location;
+        private final BlockData originalBlockData;
+        private final long expiresAtMillis;
+        private volatile ScheduledTask task;
+
+        public PlacedBlock(UUID ownerId, Location location, BlockData originalBlockData, long expiresAtMillis) {
+            this.ownerId = ownerId;
+            this.location = location;
+            this.originalBlockData = originalBlockData;
+            this.expiresAtMillis = expiresAtMillis;
+        }
+
+        public UUID getOwnerId() {
+            return ownerId;
+        }
+
+        public Location getLocation() {
+            return location;
+        }
+
+        public BlockData getOriginalBlockData() {
+            return originalBlockData;
+        }
+
+        public long getExpiresAtMillis() {
+            return expiresAtMillis;
+        }
+
+        public void setTask(@Nullable ScheduledTask task) {
+            this.task = task;
+        }
+
+        public void cancelTask() {
+            ScheduledTask current = this.task;
+            this.task = null;
+            if (current != null) {
+                current.cancel();
+            }
+        }
+    }
 
     protected final FluffyCombat fluffy;
     private final Map<UUID, Set<Location>> barrierLocations = new HashMap<>();
     private final Map<UUID, Map<Location, BlockData>> barrierMaterials = new HashMap<>();
     private final Map<org.bukkit.Material, BlockData> defaultBlockData = new HashMap<>();
 
+    private final Map<Location, PlacedBlock> placedBlocks = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<Location>> playerPlacedBlocks = new ConcurrentHashMap<>();
+    private final Map<ChunkPos, Set<Location>> chunkPlacedBlocks = new ConcurrentHashMap<>();
+    private final Map<ChunkPos, Map<Location, BlockData>> pendingUnloadedRestores = new ConcurrentHashMap<>();
+
     protected RegionManager(FluffyCombat fluffy) {
         this.fluffy = fluffy;
     }
+
     @Override
     public void onDisable() {
-
+        clearAllPlacedBlocks();
     }
 
     @Override
@@ -91,6 +200,383 @@ public abstract class RegionManager implements Manager {
                         .replace("%color%", getBarrierColor(location).name())
         );
     }
+
+    // Combat zone temporary block placement
+    @Nullable
+    public BlockPlacementRule getBlockPlacementRule(@Nullable Player player, Location location) {
+        return null;
+    }
+
+    public int getTemporaryBlockDecayTicks(@Nullable Player player, Location location) {
+        if (fluffy != null && fluffy.getCombatConfig() != null) {
+            return fluffy.getCombatConfig().getTemporaryBlockTicks();
+        }
+        return 200;
+    }
+
+    public abstract boolean canBuildWhileInCombat(Player player, Location location);
+
+    public boolean canUseRespawnAnchorInCombat(@Nullable Player player, Location location) {
+        return canBuildWhileInCombat(player, location);
+    }
+
+    public void markAsPlayerPlaced(Player player, Location location) {
+        if (player == null || location == null) {
+            return;
+        }
+        markAsPlayerPlaced(player, location, org.bukkit.Material.AIR.createBlockData());
+    }
+
+    public void markAsPlayerPlaced(Player player, Location location, @Nullable BlockData originalBlockData) {
+        if (player == null || location == null) {
+            return;
+        }
+        int decayTicks = getTemporaryBlockDecayTicks(player, location);
+        markAsPlayerPlaced(player.getUniqueId(), location, originalBlockData, decayTicks);
+    }
+
+    public void markAsPlayerPlaced(UUID ownerId, Location location, @Nullable BlockData originalBlockData, int decayTicks) {
+        if (fluffy == null || ownerId == null || location == null || location.getWorld() == null) {
+            return;
+        }
+
+        Location blockLoc = location.toBlockLocation();
+        ChunkPos chunkPos = ChunkPos.of(blockLoc);
+        BlockData restoreData = originalBlockData != null
+                ? originalBlockData.clone()
+                : org.bukkit.Material.AIR.createBlockData();
+
+        PlacedBlock previous = placedBlocks.remove(blockLoc);
+        if (previous != null) {
+            previous.cancelTask();
+            restoreData = previous.getOriginalBlockData();
+            if (!ownerId.equals(previous.getOwnerId())) {
+                Set<Location> prevSet = playerPlacedBlocks.get(previous.getOwnerId());
+                if (prevSet != null) {
+                    prevSet.remove(blockLoc);
+                }
+            }
+        } else {
+            Map<Location, BlockData> unloadedMap = pendingUnloadedRestores.get(chunkPos);
+            if (unloadedMap != null) {
+                BlockData pendingData = unloadedMap.remove(blockLoc);
+                if (pendingData != null) {
+                    restoreData = pendingData;
+                }
+            }
+        }
+
+        long expiresAtMillis = decayTicks > 0 ? System.currentTimeMillis() + (decayTicks * 50L) : -1L;
+        PlacedBlock placed = new PlacedBlock(ownerId, blockLoc, restoreData, expiresAtMillis);
+
+        placedBlocks.put(blockLoc, placed);
+        playerPlacedBlocks.computeIfAbsent(ownerId, k -> ConcurrentHashMap.newKeySet()).add(blockLoc);
+        chunkPlacedBlocks.computeIfAbsent(chunkPos, k -> ConcurrentHashMap.newKeySet()).add(blockLoc);
+
+        if (decayTicks > 0 && !FluffyCombat.isStopping && fluffy.isEnabled()) {
+            ScheduledTask scheduled = fluffy.getServer().getRegionScheduler().runDelayed(
+                    fluffy,
+                    blockLoc,
+                    task -> removePlacedBlock(placed),
+                    decayTicks
+            );
+            placed.setTask(scheduled);
+            if (placedBlocks.get(blockLoc) != placed) {
+                placed.cancelTask();
+            }
+        }
+    }
+
+    public boolean isPlayerPlaced(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return false;
+        }
+        return placedBlocks.containsKey(location.toBlockLocation());
+    }
+
+    @Nullable
+    public PlacedBlock getPlacedBlock(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return null;
+        }
+        return placedBlocks.get(location.toBlockLocation());
+    }
+
+    @Nullable
+    public PlacedBlock untrackPlacedBlock(Location location, boolean restoreNonAirOriginal) {
+        if (location == null || location.getWorld() == null) {
+            return null;
+        }
+        Location blockLoc = location.toBlockLocation();
+        PlacedBlock placed = placedBlocks.remove(blockLoc);
+        if (placed == null) {
+            return null;
+        }
+
+        placed.cancelTask();
+        removeIndexReferences(placed);
+        cleanupBlockCombatState(blockLoc);
+
+        if (restoreNonAirOriginal
+                && !placed.getOriginalBlockData().getMaterial().isAir()
+                && fluffy != null
+                && fluffy.isEnabled()
+                && !FluffyCombat.isStopping) {
+            BlockData original = placed.getOriginalBlockData();
+            fluffy.getServer().getRegionScheduler().runDelayed(fluffy, blockLoc, task -> {
+                if (placedBlocks.containsKey(blockLoc)) {
+                    return;
+                }
+                Block block = blockLoc.getBlock();
+                if (block.getType().isAir() || block.isLiquid()) {
+                    block.setBlockData(original, true);
+                }
+            }, 1L);
+        }
+
+        return placed;
+    }
+
+    public void removePlacedBlock(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return;
+        }
+        PlacedBlock placed = placedBlocks.remove(location.toBlockLocation());
+        if (placed != null) {
+            finishRemovePlacedBlock(placed);
+        }
+    }
+
+    private void removePlacedBlock(PlacedBlock expected) {
+        if (expected == null) {
+            return;
+        }
+        if (placedBlocks.remove(expected.getLocation(), expected)) {
+            finishRemovePlacedBlock(expected);
+        }
+    }
+
+    private void removeIndexReferences(PlacedBlock placed) {
+        Location blockLoc = placed.getLocation();
+        Set<Location> playerSet = playerPlacedBlocks.get(placed.getOwnerId());
+        if (playerSet != null) {
+            playerSet.remove(blockLoc);
+            if (playerSet.isEmpty()) {
+                playerPlacedBlocks.remove(placed.getOwnerId(), Collections.emptySet());
+            }
+        }
+
+        ChunkPos chunkPos = ChunkPos.of(blockLoc);
+        Set<Location> chunkSet = chunkPlacedBlocks.get(chunkPos);
+        if (chunkSet != null) {
+            chunkSet.remove(blockLoc);
+            if (chunkSet.isEmpty()) {
+                chunkPlacedBlocks.remove(chunkPos, Collections.emptySet());
+            }
+        }
+    }
+
+    private void finishRemovePlacedBlock(PlacedBlock placed) {
+        placed.cancelTask();
+        removeIndexReferences(placed);
+
+        Location loc = placed.getLocation();
+        World world = loc.getWorld();
+        if (world == null) {
+            return;
+        }
+
+        int chunkX = loc.getBlockX() >> 4;
+        int chunkZ = loc.getBlockZ() >> 4;
+
+        if (fluffy == null || FluffyCombat.isStopping || !fluffy.isEnabled()) {
+            if (Bukkit.isPrimaryThread()) {
+                if (!world.isChunkLoaded(chunkX, chunkZ)) {
+                    world.getChunkAt(chunkX, chunkZ);
+                }
+                restoreBlockAt(loc, placed.getOriginalBlockData());
+            }
+            return;
+        }
+
+        if (!world.isChunkLoaded(chunkX, chunkZ)) {
+            pendingUnloadedRestores
+                    .computeIfAbsent(ChunkPos.of(loc), k -> new ConcurrentHashMap<>())
+                    .putIfAbsent(loc, placed.getOriginalBlockData());
+            return;
+        }
+
+        if (Bukkit.isOwnedByCurrentRegion(loc)) {
+            if (!placedBlocks.containsKey(loc)) {
+                restoreBlockAt(loc, placed.getOriginalBlockData());
+            }
+        } else {
+            fluffy.getServer().getRegionScheduler().execute(fluffy, loc, () -> {
+                if (!placedBlocks.containsKey(loc)) {
+                    restoreBlockAt(loc, placed.getOriginalBlockData());
+                }
+            });
+        }
+    }
+
+    private void cleanupBlockCombatState(Location loc) {
+        World world = loc.getWorld();
+        if (world != null && world.isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
+            Chunk chunk = loc.getChunk();
+            DetectionHelper.clearBlockData(chunk, loc);
+            FluffyCombat.clearBlockData(chunk, loc);
+        }
+        if (fluffy != null && fluffy.getBlockUserManager() != null) {
+            BlockCombatUser blockUser = fluffy.getBlockUserManager().getUser(loc);
+            if (blockUser != null) {
+                blockUser.setAlive(false);
+                fluffy.getBlockUserManager().delete(loc);
+            }
+        }
+    }
+
+    private void restoreBlockAt(Location loc, BlockData originalData) {
+        World world = loc.getWorld();
+        if (world == null) {
+            return;
+        }
+
+        cleanupBlockCombatState(loc);
+
+        Block block = loc.getBlock();
+        BlockData current = block.getBlockData();
+
+        // Prevent multi-block items (beds, doors, tall plants) from popping off as item drops
+        if (current instanceof Bed bed) {
+            BlockFace otherFace = bed.getPart() == Bed.Part.FOOT ? bed.getFacing() : bed.getFacing().getOppositeFace();
+            Block other = block.getRelative(otherFace);
+            if (other.getBlockData() instanceof Bed) {
+                block.setBlockData(originalData, false);
+                Location otherLoc = other.getLocation().toBlockLocation();
+                PlacedBlock otherPlaced = placedBlocks.remove(otherLoc);
+                if (otherPlaced != null) {
+                    otherPlaced.cancelTask();
+                    removeIndexReferences(otherPlaced);
+                    cleanupBlockCombatState(otherLoc);
+                    other.setBlockData(otherPlaced.getOriginalBlockData(), true);
+                } else {
+                    other.setBlockData(org.bukkit.Material.AIR.createBlockData(), true);
+                }
+                block.getState().update(true, true);
+                return;
+            }
+        } else if (current instanceof Bisected bisected
+                && !(current instanceof Stairs)
+                && !(current instanceof TrapDoor)) {
+            BlockFace otherFace = bisected.getHalf() == Bisected.Half.BOTTOM ? BlockFace.UP : BlockFace.DOWN;
+            Block other = block.getRelative(otherFace);
+            if (other.getType() == current.getMaterial()) {
+                block.setBlockData(originalData, false);
+                Location otherLoc = other.getLocation().toBlockLocation();
+                PlacedBlock otherPlaced = placedBlocks.remove(otherLoc);
+                if (otherPlaced != null) {
+                    otherPlaced.cancelTask();
+                    removeIndexReferences(otherPlaced);
+                    cleanupBlockCombatState(otherLoc);
+                    other.setBlockData(otherPlaced.getOriginalBlockData(), true);
+                } else {
+                    other.setBlockData(org.bukkit.Material.AIR.createBlockData(), true);
+                }
+                block.getState().update(true, true);
+                return;
+            }
+        }
+
+        block.setBlockData(originalData, true);
+    }
+
+    public void clearPlacedBlocks(Player player) {
+        if (player != null) {
+            clearPlacedBlocks(player.getUniqueId());
+        }
+    }
+
+    public void clearPlacedBlocks(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        Set<Location> locations = playerPlacedBlocks.remove(playerId);
+        if (locations == null || locations.isEmpty()) {
+            return;
+        }
+        for (Location loc : List.copyOf(locations)) {
+            PlacedBlock placed = placedBlocks.get(loc);
+            if (placed != null && playerId.equals(placed.getOwnerId())) {
+                removePlacedBlock(placed);
+            }
+        }
+    }
+
+    public void clearAllPlacedBlocks() {
+        for (PlacedBlock placed : List.copyOf(placedBlocks.values())) {
+            removePlacedBlock(placed);
+        }
+        placedBlocks.clear();
+        playerPlacedBlocks.clear();
+        chunkPlacedBlocks.clear();
+
+        if (Bukkit.isPrimaryThread()) {
+            for (Map.Entry<ChunkPos, Map<Location, BlockData>> chunkEntry : List.copyOf(pendingUnloadedRestores.entrySet())) {
+                pendingUnloadedRestores.remove(chunkEntry.getKey());
+                for (Map.Entry<Location, BlockData> entry : chunkEntry.getValue().entrySet()) {
+                    Location loc = entry.getKey();
+                    World world = loc.getWorld();
+                    if (world != null) {
+                        int cx = loc.getBlockX() >> 4;
+                        int cz = loc.getBlockZ() >> 4;
+                        if (!world.isChunkLoaded(cx, cz)) {
+                            world.getChunkAt(cx, cz);
+                        }
+                        restoreBlockAt(loc, entry.getValue());
+                    }
+                }
+            }
+        }
+    }
+
+    public void handleChunkLoad(Chunk chunk) {
+        if (chunk == null) {
+            return;
+        }
+        ChunkPos chunkPos = ChunkPos.of(chunk);
+
+        Map<Location, BlockData> pending = pendingUnloadedRestores.remove(chunkPos);
+        if (pending != null && !pending.isEmpty()) {
+            for (Map.Entry<Location, BlockData> entry : pending.entrySet()) {
+                Location loc = entry.getKey();
+                if (!placedBlocks.containsKey(loc)) {
+                    restoreBlockAt(loc, entry.getValue());
+                }
+            }
+        }
+
+        Set<Location> activeInChunk = chunkPlacedBlocks.get(chunkPos);
+        if (activeInChunk != null && !activeInChunk.isEmpty()) {
+            long now = System.currentTimeMillis();
+            for (Location loc : List.copyOf(activeInChunk)) {
+                PlacedBlock placed = placedBlocks.get(loc);
+                if (placed == null) {
+                    activeInChunk.remove(loc);
+                    continue;
+                }
+                boolean expired = placed.getExpiresAtMillis() > 0 && now >= placed.getExpiresAtMillis();
+                boolean combatEnded = fluffy != null
+                        && fluffy.getCombatManager() != null
+                        && !fluffy.getCombatManager().hasTags(placed.getOwnerId());
+                if (expired || combatEnded) {
+                    removePlacedBlock(placed);
+                }
+            }
+        }
+    }
+
+    public abstract boolean canBuild(Player player, Location location);
+
 
     public void clearOldLocations(Player player, Set<Location> locations){
         if (fluffy.getNpcManager().isNPC(player)){
@@ -337,5 +823,11 @@ public abstract class RegionManager implements Manager {
         Material(String materialId) {
             this.materialId = materialId;
         }
+    }
+
+    public enum BlockPlacementRule {
+        DENY,
+        ALLOW,
+        ALLOW_TEMPORARY,
     }
 }

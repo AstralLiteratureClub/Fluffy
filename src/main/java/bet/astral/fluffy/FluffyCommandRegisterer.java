@@ -4,15 +4,15 @@ import bet.astral.cloudplusplus.annotations.Cloud;
 import bet.astral.cloudplusplus.minecraft.paper.bootstrap.BootstrapCommandRegisterer;
 import bet.astral.cloudplusplus.minecraft.paper.bootstrap.BootstrapHandler;
 import bet.astral.cloudplusplus.minecraft.paper.mapper.CommandSourceStackToCommandSenderMapper;
-import bet.astral.fluffy.commands.commands.LeaderboardCommand;
-import bet.astral.fluffy.commands.commands.NPCCommand;
-import bet.astral.fluffy.commands.commands.SettingsCommand;
-import bet.astral.fluffy.commands.commands.StatisticsCommand;
-import bet.astral.fluffy.commands.commands.admin.EmergencyStopCommand;
-import bet.astral.fluffy.commands.commands.cosmetics.ArrowTrailsCommand;
-import bet.astral.fluffy.commands.commands.cosmetics.DeathEffectsCommand;
-import bet.astral.fluffy.commands.commands.cosmetics.HitEffectsCommand;
-import bet.astral.fluffy.commands.commands.debug.*;
+import bet.astral.fluffy.commands.LeaderboardCommand;
+import bet.astral.fluffy.commands.debug.NPCCommand;
+import bet.astral.fluffy.commands.SettingsCommand;
+import bet.astral.fluffy.commands.StatisticsCommand;
+import bet.astral.fluffy.commands.admin.EmergencyStopCommand;
+import bet.astral.fluffy.commands.cosmetics.ArrowTrailsCommand;
+import bet.astral.fluffy.commands.cosmetics.DeathEffectsCommand;
+import bet.astral.fluffy.commands.cosmetics.HitEffectsCommand;
+import bet.astral.fluffy.commands.debug.*;
 import bet.astral.fluffy.messenger.FluffyMessenger;
 import bet.astral.messenger.v2.Messenger;
 import bet.astral.messenger.v2.receiver.Receiver;
@@ -58,7 +58,7 @@ public class FluffyCommandRegisterer implements BootstrapCommandRegisterer<Comma
 		this.messenger = messenger;
 		this.bootstrapContext = context;
 		try {
-			registerCommands("bet.astral.fluffy.commands.commands");
+			registerCommands("bet.astral.fluffy.commands");
 		} catch (Exception e) {
 			logger.error("Error registering commands: ", e);
 		}

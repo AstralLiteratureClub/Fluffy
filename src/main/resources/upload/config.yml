@@ -6,17 +6,30 @@ debug: false
 # TICKS; 1 second = 20 ticks
 time: 400
 
+# Geyser is a minecraft bedrock - java translation layer
+geyser:
+  # Geyser currently has a bug which makes the player fall to the void infinitely as they are "dead" when they rejoin.
+  # This is caused by death when the player leaves
+  falling-void-bug-fix:
+      enabled: true
+
 
 flight:
-  # Should the getPlayer be able to use flight?
+  # Should the player be able to use flight?
   # DENY/ALLOW/ALLOW_TICKS
   flight-mode: DENY
-  # How long should the getPlayer be able to fly in combat?
+  # How long should the player be able to fly in combat?
   # This is set by ticks
   # -1 = Infinite
   # 20 = 1 second
   # 100 = 5 seconds
   allow-flight-time: 200
+
+combat-block-placement:
+  # How long temporary blocks placed in combat (in regions with flf-combat-block-placement: ALLOW_TEMPORARY)
+  # stay before disappearing. Can be overridden per region with the 'flf-combat-block-time' WorldGuard flag.
+  # TICKS; 1 second = 20 ticks (-1 = only disappear when combat ends)
+  temporary-block-time: 200
 
 armor-change:
   # Should players be allowed to swap their armor during combat?
@@ -27,7 +40,7 @@ armor-change:
   allow-hotbar-swap: true
 
 pickup-priority:
-  # When a getPlayer is killed by another getPlayer, only the killer can pick up
+  # When a player is killed by another player, only the killer can pick up
   # the dropped items for a short time. Mobs and hoppers are blocked too.
   # True/False
   enabled: false
@@ -45,7 +58,7 @@ new-player:
     # TICKS; 1 second = 20 ticks
     time: 60
   damage-protection:
-    # Players with less playtime than the time below will not take getPlayer made damage
+    # Players with less playtime than the time below will not take player made damage
     # True/False
     enabled: false
     # TICKS; 1 second = 20 ticks
@@ -75,9 +88,9 @@ glowing:
     color: RED
   combat-log:
     # Should players who left the server (and weren't killed via npc or instant kill)
-    # be glowing to the players who are in tag with given getPlayer?
+    # be glowing to the players who are in tag with given player?
     enabled: true
-    # The color of a getPlayer who joined back and
+    # The color of a player who joined back and
     color: BLUE
 
 
@@ -143,7 +156,7 @@ combat-log:
     # True/False
     enabled: false
     discord-dms:
-      # Allow players to link their account to minecraft and receive a private message of the getPlayer combat logging.
+      # Allow players to link their account to minecraft and receive a private message of the player combat logging.
       # True/False
       enabled: true
       # The json is custom, so you can create custom messages in dc-gen.astral.bet
@@ -205,18 +218,18 @@ combat-log:
           footer: Astral
           imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
         timestamp: '%%HH:mm:ss DD:MM:yyyy'
-    # What should happen when getPlayer combat logs?
+    # What should happen when player combat logs?
     # SPAWN_NPC <- Requires citizens
     # NOTHING, KILL, SPAWN_NPC
     action: KILL
     # Broadcast to the server about the combat log
     # True/False
-    # Configuration for killing the getPlayer when they log out.
+    # Configuration for killing the player when they log out.
     # combat-log.action.value = KILL
     kill:
-      # Trigger through totems. Kills the getPlayer x times until the getPlayer has no totems left.
-      # True = allows totems and doesn't kill the getPlayer 2nd time
-      # False = kills the getPlayer until the totems are no longer activated to protect the death
+      # Trigger through totems. Kills the player x times until the player has no totems left.
+      # True = allows totems and doesn't kill the player 2nd time
+      # False = kills the player until the totems are no longer activated to protect the death
       # True/False
       totem-bypass: true
       # How many totems should the kill count until it stops killing?
@@ -233,9 +246,9 @@ combat-log:
 
     # Called when the npc is killed by players
     npc:
-      # Give armor of the getPlayer to the npc
+      # Give armor of the player to the npc
       equip-armor: true
-      # Does the NPC attack the players that attack the getPlayer?
+      # Does the NPC attack the players that attack the player?
       # TODO needs work and implementation
       attack-others: false
       # Does the npc have knockback?

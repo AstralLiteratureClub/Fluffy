@@ -1,6 +1,6 @@
 package bet.astral.fluffy.api.setting;
 
-import bet.astral.fluffy.api.actionbar.Designable;
+import bet.astral.fluffy.api.setting.actionbar.Designable;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderCollection;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;
 import bet.astral.messenger.v2.translation.TranslationKey;

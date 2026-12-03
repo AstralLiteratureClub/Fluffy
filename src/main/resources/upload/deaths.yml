@@ -187,7 +187,7 @@ entity_attack:
       no_name: "%death% <color:#ff3636>%victim%<color:#5be359> was defeated by a zombie."
     default: "%death% <color:#ff3636>%victim%<color:#5be359> was defeated by a minecraft-entity."
 
-# entity_sweep_attack.getPlayer.sword.displayname
+# entity_sweep_attack.player.sword.displayname
 entity_sweep_attack:
   default: "%death% Entity attack"
   combat:

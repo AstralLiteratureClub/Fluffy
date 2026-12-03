@@ -2,7 +2,7 @@ package bet.astral.fluffy.configs;
 
 import bet.astral.aura.api.color.VanillaGlowColor;
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.api.CombatTag;
+import bet.astral.fluffy.api.combat.tag.CombatTag;
 import lombok.Getter;
 import lombok.Setter;
 import net.kyori.adventure.util.TriState;
@@ -41,6 +41,7 @@ public class CombatConfig {
 	private boolean isResetCooldownsOnDeath;
 
 
+	private boolean isCombatLogQuitEnabled;
 	private CombatLogAction combatLogAction;
 
 	private int combatLogRejoinTicks;
@@ -103,6 +104,10 @@ public class CombatConfig {
 	private FlightMode flightMode;
 	private int flightTicks;
 
+	private int temporaryBlockTicks;
+
+	private boolean isBedrockGeyserFixEnabled;
+
 	public CombatConfig(FluffyCombat fluffy){
 		this.fluffy = fluffy;
 		reload(fluffy.getConfig());
@@ -118,7 +123,9 @@ public class CombatConfig {
 		isCustomCooldowns = configuration.getBoolean("cooldowns.enabled", true);
 		isResetCooldownsOnDeath = configuration.getBoolean("cooldowns.reset-on-combat-end", true);
 
+		isBedrockGeyserFixEnabled = configuration.getBoolean("bedrock.falling-void-bug-fix.enaled", true);
 
+		isCombatLogQuitEnabled = configuration.getBoolean("combat-log.quit.enabled", true);
 		combatLogAction = EnumUtils.getEnumIgnoreCase(CombatLogAction.class, configuration.getString("combat-log.quit.action"), CombatLogAction.NOTHING);
 
 		combatLogRejoinTicks = configuration.getInt("combat-log.join.rejoin-ticks");
@@ -200,6 +207,8 @@ public class CombatConfig {
 		flightMode = EnumUtils.getEnumIgnoreCase(FlightMode.class, configuration.getString("flight.flight-mode"), FlightMode.DENY);
 		flightTicks = configuration.getInt("flight.allow-flight-time", 0);
 
+		temporaryBlockTicks = configuration.getInt("combat-block-placement.temporary-block-time", secondsToTicks(10));
+
 		isArmorChangeAllowed = configuration.getBoolean("armor-change.allow-armor-change", true);
 		isArmorHotSwapAllowed = configuration.getBoolean("armor-change.allow-hotbar-swap", true);
 		isArmorHotBarEquipAllowed = configuration.getBoolean("armor-change.allow-hotbar-equip", true);
@@ -207,10 +216,10 @@ public class CombatConfig {
 		isItemPickupPriority = configuration.getBoolean("pickup-priority.enabled", false);
 		pickupPriorityTicks = configuration.getInt("pickup-priority.time", 100);
 
-		isNewPlayerKeepInventory = configuration.getBoolean("new-getPlayer.keep-inventory.enabled", false);
-		newPlayerKeepInventoryTicks = configuration.getInt("new-getPlayer.keep-inventory.time", 300);
-		isNewPlayerDamageProtection = configuration.getBoolean("new-getPlayer.damage-protection.enabled", false);
-		newPlayerDamageProtectionTicks = configuration.getInt("new-getPlayer.damage-protection.time", secondsToTicks(300));
+		isNewPlayerKeepInventory = configuration.getBoolean("new-player.keep-inventory.enabled", configuration.getBoolean("new-getPlayer.keep-inventory.enabled", false));
+		newPlayerKeepInventoryTicks = configuration.getInt("new-player.keep-inventory.time", configuration.getInt("new-getPlayer.keep-inventory.time", 300));
+		isNewPlayerDamageProtection = configuration.getBoolean("new-player.damage-protection.enabled", configuration.getBoolean("new-getPlayer.damage-protection.enabled", false));
+		newPlayerDamageProtectionTicks = configuration.getInt("new-player.damage-protection.time", configuration.getInt("new-getPlayer.damage-protection.time", secondsToTicks(300)));
 
 
 //		statisticDatabaseType = EnumUtils.getEnumIgnoreCase(AbstractDatabase.DBType.class, "database.statistic.type");
@@ -228,6 +237,7 @@ public class CombatConfig {
 		FIELD_TO_YAML_PATH.put("ticks", "time");
 		FIELD_TO_YAML_PATH.put("isCustomCooldowns", "cooldowns.enabled");
 		FIELD_TO_YAML_PATH.put("isResetCooldownsOnDeath", "cooldowns.reset-on-combat-end");
+		FIELD_TO_YAML_PATH.put("isCombatLogQuitEnabled", "combat-log.quit.enabled");
 		FIELD_TO_YAML_PATH.put("combatLogAction", "combat-log.quit.action");
 		FIELD_TO_YAML_PATH.put("combatLogRejoinTicks", "combat-log.join.rejoin-ticks");
 		FIELD_TO_YAML_PATH.put("isCombatLogDiscordEnabled", "combat-log.quit.discord-dms.enabled");
@@ -269,13 +279,22 @@ public class CombatConfig {
 		FIELD_TO_YAML_PATH.put("isDispenserSplashPotionCombat", "potions.begin-combat.block-sources.dispenser.splash");
 		FIELD_TO_YAML_PATH.put("flightMode", "flight.flight-mode");
 		FIELD_TO_YAML_PATH.put("flightTicks", "flight.allow-flight-time");
+		FIELD_TO_YAML_PATH.put("temporaryBlockTicks", "combat-block-placement.temporary-block-time");
 		FIELD_TO_YAML_PATH.put("isArmorChangeAllowed", "armor-change.allow-armor-change");
 		FIELD_TO_YAML_PATH.put("isArmorHotSwapAllowed", "armor-change.allow-hotbar-swap");
 		FIELD_TO_YAML_PATH.put("isArmorHotBarEquipAllowed", "armor-change.allow-hotbar-equip");
 		FIELD_TO_YAML_PATH.put("isItemPickupPriority", "pickup-priority.enabled");
 		FIELD_TO_YAML_PATH.put("pickupPriorityTicks", "pickup-priority.time");
-		FIELD_TO_YAML_PATH.put("isNewPlayerKeepInventory", "new-getPlayer-keep-inventory.enabled");
-		FIELD_TO_YAML_PATH.put("newPlayerKeepInventoryTime", "new-getPlayer-keep-inventory.time");
+		FIELD_TO_YAML_PATH.put("isNewPlayerKeepInventory", "new-player.keep-inventory.enabled");
+		FIELD_TO_YAML_PATH.put("newPlayerKeepInventoryTicks", "new-player.keep-inventory.time");
+		FIELD_TO_YAML_PATH.put("isNewPlayerDamageProtection", "new-player.damage-protection.enabled");
+		FIELD_TO_YAML_PATH.put("newPlayerDamageProtectionTicks", "new-player.damage-protection.time");
+		FIELD_TO_YAML_PATH.put("isBedrockGeyserFixEnabled", "bedrock.falling-void-bug-fix.enabled");
+	}
+
+	public void setTicks(int ticks) {
+		this.ticks = ticks;
+		CombatTag.ticks = ticks;
 	}
 
 	public Object toggleField(String fieldName) throws Exception {
@@ -306,6 +325,10 @@ public class CombatConfig {
 			}
 		} else {
 			return current;
+		}
+
+		if (fieldName.equals("ticks") && nextVal instanceof Integer t) {
+			CombatTag.ticks = t;
 		}
 
 		saveFieldToConfig(fieldName, nextVal);
@@ -339,6 +362,9 @@ public class CombatConfig {
 		}
 
 		field.set(this, parsedVal);
+		if (fieldName.equals("ticks") && parsedVal instanceof Integer t) {
+			CombatTag.ticks = t;
+		}
 		saveFieldToConfig(fieldName, parsedVal);
 		return parsedVal;
 	}

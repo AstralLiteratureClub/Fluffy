@@ -1,7 +1,7 @@
 package bet.astral.fluffy.manager;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.api.BlockCombatUser;
+import bet.astral.fluffy.api.combat.user.BlockCombatUser;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.jetbrains.annotations.NotNull;

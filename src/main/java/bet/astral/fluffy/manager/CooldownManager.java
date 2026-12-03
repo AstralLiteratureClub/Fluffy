@@ -1,9 +1,9 @@
 package bet.astral.fluffy.manager;
 
-import bet.astral.fluffy.cooldowns.Cooldown;
-import bet.astral.fluffy.cooldowns.EnderPearlCooldown;
+import bet.astral.fluffy.api.cooldowns.Cooldown;
+import bet.astral.fluffy.api.cooldowns.EnderPearlCooldown;
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.events.player.PlayerCombatFullEndEvent;
+import bet.astral.fluffy.api.events.player.PlayerCombatFullEndEvent;
 import bet.astral.fluffy.messenger.Translations;
 import bet.astral.messenger.v2.placeholder.Placeholder;
 import bet.astral.messenger.v2.translation.TranslationKey;

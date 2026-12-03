@@ -1,8 +1,10 @@
 package bet.astral.fluffy.manager;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.events.AccountLoadEvent;
-import bet.astral.fluffy.statistic.Account;
+import bet.astral.fluffy.api.events.AccountLoadEvent;
+import bet.astral.fluffy.api.statistic.StatisticAccount;
+import lombok.Getter;
+import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -11,7 +13,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -20,12 +21,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class StatisticManager implements Listener, Manager {
-	private final Map<UUID, Account> users = new ConcurrentHashMap<>();
+	private final Map<UUID, StatisticAccount> users = new ConcurrentHashMap<>();
 	private final FluffyCombat fluffy;
-
+	@Getter
+	@Setter
+	private boolean isMigrationEnabled;
 
 	public StatisticManager(FluffyCombat fluffyCombat) {
 		this.fluffy = fluffyCombat;
+		this.isMigrationEnabled = false;
 	}
 
 	public void onEnable() {
@@ -35,9 +39,10 @@ public class StatisticManager implements Listener, Manager {
 	}
 
 	public void onDisable() {
-		for (Account account : users.values()){
-			account.save();
-		}
+		CompletableFuture<?>[] futures = users.values().stream()
+				.map(StatisticAccount::save)
+				.toArray(CompletableFuture[]::new);
+		CompletableFuture.allOf(futures).join();
 	}
 
 	@EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -47,14 +52,14 @@ public class StatisticManager implements Listener, Manager {
 
 	@EventHandler()
 	public void onQuit(PlayerQuitEvent event) {
-		Account user = users.get(event.getPlayer().getUniqueId());
+		StatisticAccount user = users.get(event.getPlayer().getUniqueId());
 		if (user != null) {
 			user.save().thenRun(() -> users.remove(user.getId())).thenRun(()-> fluffy.getComponentLogger().info("Saved user {}", event.getPlayer().getName()));
 		}
 	}
 
 	@Nullable
-	public Account get(UUID uuid) {
+	public StatisticAccount get(UUID uuid) {
 		if (uuid == null) {
 			return null;
 		}
@@ -62,27 +67,39 @@ public class StatisticManager implements Listener, Manager {
 	}
 
 	@Nullable
-	public Account get(Player player) {
+	public StatisticAccount get(Player player) {
 		if (player == null) {
 			return null;
 		}
 		return users.get(player.getUniqueId());
 	}
 
-	public CompletableFuture<Void> load(OfflinePlayer player) {
-		if (player == null || users.get(player.getUniqueId()) != null){
+	public CompletableFuture<StatisticAccount> load(UUID uniqueId) {
+		if (uniqueId == null) {
 			return CompletableFuture.completedFuture(null);
+		}
+		StatisticAccount existing = users.get(uniqueId);
+		if (existing != null) {
+			return CompletableFuture.completedFuture(existing);
 		}
 		if (fluffy.getStatisticsDatabase() == null) {
 			return CompletableFuture.completedFuture(null);
 		}
 		return fluffy.getStatisticsDatabase()
-				.load(player.getUniqueId()).thenAccept(account->{
+				.load(uniqueId).thenApply(account -> {
 					if (account != null) {
 						users.put(account.getId(), account);
 						AccountLoadEvent event = new AccountLoadEvent(true, account);
 						event.callEvent();
 					}
+					return account;
 				});
+	}
+
+	public CompletableFuture<Void> load(OfflinePlayer player) {
+		if (player == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		return load(player.getUniqueId()).thenAccept(account -> {});
 	}
 }

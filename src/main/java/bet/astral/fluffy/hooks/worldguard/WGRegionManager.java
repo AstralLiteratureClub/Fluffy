@@ -7,26 +7,48 @@ import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.world.World;
 import com.sk89q.worldguard.LocalPlayer;
 import com.sk89q.worldguard.WorldGuard;
+import com.sk89q.worldguard.bukkit.event.block.BreakBlockEvent;
+import com.sk89q.worldguard.bukkit.event.block.PlaceBlockEvent;
+import com.sk89q.worldguard.bukkit.event.block.UseBlockEvent;
 import com.sk89q.worldguard.internal.platform.WorldGuardPlatform;
 import com.sk89q.worldguard.protection.ApplicableRegionSet;
+import com.sk89q.worldguard.protection.flags.Flag;
+import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionContainer;
+import com.sk89q.worldguard.protection.regions.RegionQuery;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-public class WGRegionManager extends RegionManager {
+public class WGRegionManager extends RegionManager implements Listener {
     private final WorldGuardHook worldGuardHook;
 
     public WGRegionManager(FluffyCombat fluffyCombat, WorldGuardHook worldGuardHook) {
         super(fluffyCombat);
         this.worldGuardHook = worldGuardHook;
+    }
+
+    @Override
+    public void onEnable() {
+        super.onEnable();
+        fluffy.registerListeners(this);
     }
 
     public boolean isWithinNoCombatRegion(@NotNull Location location){
@@ -55,13 +77,40 @@ public class WGRegionManager extends RegionManager {
             return true;
         }
 
-        BlockVector3 vector3 = new BlockVector3(
+        BlockVector3 vector3 = BlockVector3.at(
                 location.getBlockX(),
                 location.getBlockY(),
                 location.getBlockZ()
         );
         ApplicableRegionSet regions = regionManager.getApplicableRegions(vector3);
         return regions.testState(null, flag);
+    }
+
+    @Nullable
+    private <T> T queryFlagValue(@Nullable Player player, Location location, Flag<T> flag) {
+        if (location == null || location.getWorld() == null || flag == null) {
+            return null;
+        }
+        World world = BukkitAdapter.adapt(location.getWorld());
+        WorldGuardPlatform platform = worldGuardHook.getWorldGuard().getPlatform();
+
+        com.sk89q.worldguard.protection.managers.RegionManager regionManager =
+                platform.getRegionContainer().get(world);
+
+        if (regionManager == null) {
+            return null;
+        }
+
+        BlockVector3 vector3 = BlockVector3.at(
+                location.getBlockX(),
+                location.getBlockY(),
+                location.getBlockZ()
+        );
+        ApplicableRegionSet regions = regionManager.getApplicableRegions(vector3);
+        LocalPlayer localPlayer = player != null && worldGuardHook.hookPlugin() != null
+                ? worldGuardHook.hookPlugin().wrapPlayer(player)
+                : null;
+        return regions.queryValue(localPlayer, flag);
     }
 
     @Override
@@ -76,7 +125,7 @@ public class WGRegionManager extends RegionManager {
             return true;
         }
 
-        BlockVector3 vector3 = new BlockVector3(
+        BlockVector3 vector3 = BlockVector3.at(
                 location.getBlockX(),
                 location.getBlockY(),
                 location.getBlockZ()
@@ -87,6 +136,7 @@ public class WGRegionManager extends RegionManager {
         LocalPlayer localPlayer = worldGuardHook.hookPlugin().wrapPlayer(victim);
         return regions.testState(localPlayer, FluffyWGFlags.ALLOW_COMBAT_TAG);
     }
+
 
     @Override
     public boolean shouldRenderRegionWalls(Player player, Location location) {
@@ -106,6 +156,185 @@ public class WGRegionManager extends RegionManager {
         boolean combat = worldGuardHook.main().getCombatManager().hasTags(player);
 
         return render && combat;
+    }
+
+    @Override
+    public @Nullable BlockPlacementRule getBlockPlacementRule(@Nullable Player player, Location location) {
+        return queryFlagValue(player, location, FluffyWGFlags.COMBAT_BLOCK_PLACEMENT);
+    }
+
+    @Override
+    public int getTemporaryBlockDecayTicks(@Nullable Player player, Location location) {
+        Integer regionTicks = queryFlagValue(player, location, FluffyWGFlags.COMBAT_BLOCK_TIME);
+        if (regionTicks != null) {
+            return regionTicks;
+        }
+        return super.getTemporaryBlockDecayTicks(player, location);
+    }
+
+    @Override
+    public boolean canBuildWhileInCombat(Player player, Location location) {
+        if (location == null || location.getWorld() == null) {
+            return false;
+        }
+        BlockPlacementRule blockPlacementRule = getBlockPlacementRule(player, location);
+        if (blockPlacementRule == null) {
+            return canBuild(player, location);
+        }
+        return blockPlacementRule == BlockPlacementRule.ALLOW
+                || blockPlacementRule == BlockPlacementRule.ALLOW_TEMPORARY;
+    }
+
+    @Override
+    public boolean canUseRespawnAnchorInCombat(@Nullable Player player, Location location) {
+        if (location == null || location.getWorld() == null) {
+            return false;
+        }
+        StateFlag.State anchorState = queryFlagValue(player, location, FluffyWGFlags.COMBAT_RESPAWN_ANCHORS);
+        if (anchorState == StateFlag.State.ALLOW) {
+            return true;
+        }
+        if (anchorState == StateFlag.State.DENY) {
+            return false;
+        }
+
+        BlockPlacementRule rule = getBlockPlacementRule(player, location);
+        if (rule != null) {
+            return rule == BlockPlacementRule.ALLOW || rule == BlockPlacementRule.ALLOW_TEMPORARY;
+        }
+        return player != null && canBuild(player, location);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPlaceBlock(PlaceBlockEvent event) {
+        if (!(event.getOriginalEvent() instanceof BlockPlaceEvent)) {
+            return;
+        }
+        Player player = event.getCause().getFirstPlayer();
+        if (player == null || !fluffy.getCombatManager().hasTags(player)) {
+            return;
+        }
+        List<Block> blocks = event.getBlocks();
+        if (blocks.isEmpty()) {
+            return;
+        }
+
+        boolean allExplicitlyAllowed = true;
+        for (Block block : blocks) {
+            BlockPlacementRule rule = getBlockPlacementRule(player, block.getLocation());
+            if (rule == BlockPlacementRule.DENY) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (rule != BlockPlacementRule.ALLOW && rule != BlockPlacementRule.ALLOW_TEMPORARY) {
+                allExplicitlyAllowed = false;
+            }
+        }
+
+        if (allExplicitlyAllowed) {
+            event.setResult(Event.Result.ALLOW);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onUseBlock(UseBlockEvent event) {
+        Player player = event.getCause().getFirstPlayer();
+        if (player == null) {
+            return;
+        }
+        List<Block> blocks = event.getBlocks();
+        if (blocks.isEmpty()) {
+            return;
+        }
+
+        boolean inCombat = fluffy.getCombatManager().hasTags(player);
+        for (Block block : blocks) {
+            if (block.getType() != org.bukkit.Material.RESPAWN_ANCHOR) {
+                return;
+            }
+            Location loc = block.getLocation();
+            if (!inCombat && !isPlayerPlaced(loc)) {
+                return;
+            }
+            if (!canUseRespawnAnchorInCombat(player, loc)) {
+                if (queryFlagValue(player, loc, FluffyWGFlags.COMBAT_RESPAWN_ANCHORS) == StateFlag.State.DENY) {
+                    event.setResult(Event.Result.DENY);
+                }
+                return;
+            }
+        }
+
+        event.setResult(Event.Result.ALLOW);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onBreakBlock(BreakBlockEvent event) {
+        if (event.getOriginalEvent() instanceof BlockExplodeEvent blockExplodeEvent) {
+            if (blockExplodeEvent.getExplodedBlockState().getType() == org.bukkit.Material.RESPAWN_ANCHOR) {
+                Location anchorLoc = blockExplodeEvent.getBlock().getLocation();
+                if (canUseRespawnAnchorInCombat(null, anchorLoc)) {
+                    event.getBlocks().removeIf(block -> {
+                        Location loc = block.getLocation();
+                        return !isPlayerPlaced(loc) && !(canDo(loc, Flags.BUILD) && canDo(loc, Flags.OTHER_EXPLOSION));
+                    });
+                    event.setResult(Event.Result.ALLOW);
+                }
+            }
+            return;
+        }
+
+        if (!(event.getOriginalEvent() instanceof BlockBreakEvent)) {
+            return;
+        }
+        List<Block> blocks = event.getBlocks();
+        if (blocks.isEmpty()) {
+            return;
+        }
+
+        Player player = event.getCause().getFirstPlayer();
+        for (Block block : blocks) {
+            Location loc = block.getLocation();
+            if (!isPlayerPlaced(loc)) {
+                return;
+            }
+            if (player != null && fluffy.getCombatManager().hasTags(player)
+                    && getBlockPlacementRule(player, loc) == BlockPlacementRule.DENY) {
+                return;
+            }
+        }
+
+        event.setResult(Event.Result.ALLOW);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onChunkLoad(ChunkLoadEvent event) {
+        handleChunkLoad(event.getChunk());
+    }
+
+    @Override
+    public boolean canBuild(Player player, Location location) {
+        if (location == null || location.getWorld() == null) {
+            return true;
+        }
+        World world = BukkitAdapter.adapt(location.getWorld());
+        WorldGuardPlatform platform = worldGuardHook.getWorldGuard().getPlatform();
+        RegionContainer container = platform.getRegionContainer();
+        com.sk89q.worldguard.protection.managers.RegionManager regionManager = container.get(world);
+
+        if (regionManager == null) {
+            return true;
+        }
+        if (player == null || worldGuardHook.hookPlugin() == null) {
+            return canDo(location, Flags.BUILD);
+        }
+
+        LocalPlayer localPlayer = worldGuardHook.hookPlugin().wrapPlayer(player);
+        if (platform.getSessionManager().hasBypass(localPlayer, world)) {
+            return true;
+        }
+
+        RegionQuery query = container.createQuery();
+        return query.testBuild(BukkitAdapter.adapt(location), localPlayer, Flags.BLOCK_PLACE);
     }
 
     @Override

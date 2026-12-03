@@ -1,6 +1,6 @@
 package bet.astral.fluffy.commands.arguments;
 
-import bet.astral.fluffy.leaderboard.LeaderboardType;
+import bet.astral.fluffy.api.leaderboard.LeaderboardType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.checkerframework.checker.nullness.qual.NonNull;

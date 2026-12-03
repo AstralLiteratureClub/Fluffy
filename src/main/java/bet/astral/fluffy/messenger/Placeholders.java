@@ -42,8 +42,13 @@ public final class Placeholders {
 		if (itemStack != null && itemStack.getAmount() > 0){
 			placeholders.addAll(itemPlaceholders("attacker_tool", itemStack));
 		}
-		placeholders.add(Placeholder.plain("cause", cause.name()));
-		placeholders.add(Placeholder.plain("cause_lower", cause.name().toLowerCase()));
+		if (cause != null) {
+			placeholders.add(Placeholder.plain("cause", cause.name()));
+			placeholders.add(Placeholder.plain("cause_lower", cause.name().toLowerCase()));
+		} else {
+			placeholders.add(Placeholder.plain("cause", "UNKNOWN"));
+			placeholders.add(Placeholder.plain("cause_lower", "unknown"));
+		}
 		return placeholders;
 	}
 	public static List<Placeholder> playerPlaceholders(String key, Player player){
@@ -52,7 +57,16 @@ public final class Placeholders {
 		// Not sure if it really matters, but whatever
 		placeholders.removeIf(placeholder -> placeholder.getKey().equalsIgnoreCase(key+"_displayname"));
 		placeholders.add(Placeholder.of(key+"_displayname", player.customName() != null ? Objects.requireNonNull(player.customName()) : player.displayName()));
-		return entityPlaceholders(key, player);
+		if (key.equalsIgnoreCase("player")) {
+			placeholders.add(Placeholder.plain("getPlayer", player.getName()));
+			placeholders.add(Placeholder.plain("getPlayer_name", player.getName()));
+			placeholders.add(Placeholder.of("getPlayer_displayname", player.customName() != null ? Objects.requireNonNull(player.customName()) : player.displayName()));
+		} else if (key.equalsIgnoreCase("getPlayer")) {
+			placeholders.add(Placeholder.plain("player", player.getName()));
+			placeholders.add(Placeholder.plain("player_name", player.getName()));
+			placeholders.add(Placeholder.of("player_displayname", player.customName() != null ? Objects.requireNonNull(player.customName()) : player.displayName()));
+		}
+		return placeholders;
 	}
 	public static List<Placeholder> entityPlaceholders(String key, LivingEntity entity){
 		List<Placeholder> placeholders = new LinkedList<>();

@@ -33,16 +33,16 @@ public class Translations {
 	public static final Translation COMMAND_STATISTICS_WHO_DESCRIPTION = new Translation("commands.statistics.who-arg.description").add(ComponentType.CHAT, text("Who to see statistics of"));
 	public static final TranslationKey COMMAND_STATISTICS_SELF = new Translation("commands.statistics.self").add(ComponentType.CHAT,
 			text("<yellow>Your statistics").appendNewline(),
-			text(" <gray>- <yellow>Kills: <white>%kills% <gray>(<aqua><hover:show_text:'<yellow>Amount of getPlayer kills'>%kills_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of other players totems activated'>%kills_totem%<reset><gray>)").appendNewline(),
-			text(" <gray>- <yellow>Killstreak: <aqua><hover:show_text:'<yellow>Current streak of killing other players until dying'>%streak_kills%<reset><gray>/<dark_aqua><hover:show_text:'<yellow>Highest streak of getPlayer kills until dying'>%streak_kills_highest%<reset> <gray>(<green><hover:show_text:'<yellow>Current streak of activating getPlayer totems until dying'>%streak_kills_totem%<reset><gray>/<dark_green><hover:show_text:'<yellow>Highest streak of activating getPlayer totems until dying'>%streak_kills_totem_highest%<reset><gray>)").appendNewline(),
-			text(" <gray>- <yellow>Deaths: <white>%deaths% <gray>(<aqua><hover:show_text:'<yellow>Amount of getPlayer deaths'>%deaths_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of totem resurrections'>%deaths_totem%<reset><gray>)").appendNewline(),
+			text(" <gray>- <yellow>Kills: <white>%kills% <gray>(<aqua><hover:show_text:'<yellow>Amount of player kills'>%kills_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of other players totems activated'>%kills_totem%<reset><gray>)").appendNewline(),
+			text(" <gray>- <yellow>Killstreak: <aqua><hover:show_text:'<yellow>Current streak of killing other players until dying'>%streak_kills%<reset><gray>/<dark_aqua><hover:show_text:'<yellow>Highest streak of player kills until dying'>%streak_kills_highest%<reset> <gray>(<green><hover:show_text:'<yellow>Current streak of activating player totems until dying'>%streak_kills_totem%<reset><gray>/<dark_green><hover:show_text:'<yellow>Highest streak of activating player totems until dying'>%streak_kills_totem_highest%<reset><gray>)").appendNewline(),
+			text(" <gray>- <yellow>Deaths: <white>%deaths% <gray>(<aqua><hover:show_text:'<yellow>Amount of player deaths'>%deaths_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of totem resurrections'>%deaths_totem%<reset><gray>)").appendNewline(),
 			text(" <gray>- <yellow>Combat Logs: <white>%combat_logs%").appendNewline()
 	);
 	public static final TranslationKey COMMAND_STATISTICS_OTHER = new Translation("commands.statistics.other").add(ComponentType.CHAT,
-			text("<yellow>%getPlayer%'s statistics").appendNewline(),
-			text(" <gray>- <yellow>Kills: <white>%kills% <gray>(<aqua><hover:show_text:'<yellow>Amount of getPlayer kills'>%kills_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of other players totems activated'>%kills_totem%<reset><gray>)").appendNewline(),
-			text(" <gray>- <yellow>Killstreak: <aqua><hover:show_text:'<yellow>Current streak of killing other players until dying'>%streak_kills%<reset><gray>/<dark_aqua><hover:show_text:'<yellow>Highest streak of getPlayer kills until dying'>%streak_kills_highest%<reset> <gray>(<green><hover:show_text:'<yellow>Current streak of activating getPlayer totems until dying'>%streak_kills_totem%<reset><gray>/<dark_green><hover:show_text:'<yellow>Highest streak of activating getPlayer totems until dying'>%streak_kills_totem_highest%<reset><gray>)").appendNewline(),
-			text(" <gray>- <yellow>Deaths: <white>%deaths% <gray>(<aqua><hover:show_text:'<yellow>Amount of getPlayer deaths'>%deaths_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of totem resurrections'>%deaths_totem%<reset><gray>)").appendNewline(),
+			text("<yellow>%player%'s statistics").appendNewline(),
+			text(" <gray>- <yellow>Kills: <white>%kills% <gray>(<aqua><hover:show_text:'<yellow>Amount of player kills'>%kills_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of other players totems activated'>%kills_totem%<reset><gray>)").appendNewline(),
+			text(" <gray>- <yellow>Killstreak: <aqua><hover:show_text:'<yellow>Current streak of killing other players until dying'>%streak_kills%<reset><gray>/<dark_aqua><hover:show_text:'<yellow>Highest streak of player kills until dying'>%streak_kills_highest%<reset> <gray>(<green><hover:show_text:'<yellow>Current streak of activating player totems until dying'>%streak_kills_totem%<reset><gray>/<dark_green><hover:show_text:'<yellow>Highest streak of activating player totems until dying'>%streak_kills_totem_highest%<reset><gray>)").appendNewline(),
+			text(" <gray>- <yellow>Deaths: <white>%deaths% <gray>(<aqua><hover:show_text:'<yellow>Amount of player deaths'>%deaths_global%<reset><gray>/<green><hover:show_text:'<yellow>Amount of totem resurrections'>%deaths_totem%<reset><gray>)").appendNewline(),
 			text(" <gray>- <yellow>Combat Logs: <white>%combat_logs%").appendNewline()
 	);
 	public static final Translation COMMAND_TAG_DESCRIPTION = new Translation("commands.tag.description").add(ComponentType.CHAT, text("Allows administrators to see combat tags of players."));
@@ -52,16 +52,16 @@ public class Translations {
 	public static final Translation COMMAND_TAG_INFO_SELF = new Translation("commands.tag.info-self").add(ComponentType.CHAT, text("<yellow>Your combat tags (Highest = Newest)"));
 	public static final Translation COMMAND_TAG_INFO_OTHER = new Translation("commands.tag.info-other").add(ComponentType.CHAT, text("<yellow>%who%'s combat tags (Highest = Newest)"));
 	public static final Translation COMMAND_TAG_INFO_BLOCK = new Translation("commands.tag.tag-block").add(ComponentType.CHAT, text("<yellow>- <white>(Block) <yellow>%who% <white>x%x%<gray>, <white>y%y%<gray>, <white>z%z%<gray>, <white>%world% <gray>(<yellow>%ticks% <gray>ticks)"));
-	public static final Translation COMMAND_TAG_INFO_PLAYER = new Translation("commands.tag.tag-getPlayer").add(ComponentType.CHAT, text("<yellow>- <yellow>%who% <gray>(<yellow>%ticks% <gray>ticks)"));
+	public static final Translation COMMAND_TAG_INFO_PLAYER = new Translation("commands.tag.tag-player").add(ComponentType.CHAT, text("<yellow>- <yellow>%who% <gray>(<yellow>%ticks% <gray>ticks)"));
 	public static final Translation LISTENER_COOLDOWN_DEFAULT = new Translation("listener.cooldown.default").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <white>%type%<yellow> for <white>%time% seconds<yellow>."));
 	public static final Translation LISTENER_COOLDOWN_ENDER_PEARL = new Translation("listener.cooldown.minecraft:enderpearl").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <light_purple>Ender Pearl<yellow> for <white>%time% seconds<yellow>."));
 	public static final Translation LISTENER_COOLDOWN_ENCHANTED_GOLDEN_APPLE = new Translation("listener.cooldown.minecraft:enchanted_golden_apple").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <light_purple>Enchanted Golden Apple<yellow> for <white>%time% seconds<yellow>."));
 	public static final Translation COMBAT_END = new Translation("combat.end").add(ComponentType.CHAT, text("<red>You're no longer in combat!")).add(ComponentType.SUBTITLE, text("<gray>You're no longer in combat!"));
-	public static final Translation COMBAT_LOGGED_BROADCAST = new Translation("combat.logged.broadcast").add(ComponentType.CHAT, text("<white>%getPlayer% <dark_red>has logged out while in combat!"));
-	public static final Translation COMBAT_REJOINED_BROADCAST = new Translation("combat.rejoin.broadcast").add(ComponentType.CHAT, text("<white>%getPlayer% <yellow>quit while in combat. They were killed when they combat logged!"));
-	public static final Translation COMBAT_REJOINED_PLAYER = new Translation("combat.rejoin.getPlayer").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
-	public static final Translation COMBAT_REJOINED_PLAYER_KILLED = new Translation("combat.rejoin.getPlayer.killed").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
-	public static final Translation COMBAT_REJOINED_PLAYER_NPC_ALIVE = new Translation("combat.rejoin.getPlayer.npc-alive").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
+	public static final Translation COMBAT_LOGGED_BROADCAST = new Translation("combat.logged.broadcast").add(ComponentType.CHAT, text("<white>%player% <dark_red>has logged out while in combat!"));
+	public static final Translation COMBAT_REJOINED_BROADCAST = new Translation("combat.rejoin.broadcast").add(ComponentType.CHAT, text("<white>%player% <yellow>quit while in combat. They were killed when they combat logged!"));
+	public static final Translation COMBAT_REJOINED_PLAYER = new Translation("combat.rejoin.player").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
+	public static final Translation COMBAT_REJOINED_PLAYER_KILLED = new Translation("combat.rejoin.player.killed").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
+	public static final Translation COMBAT_REJOINED_PLAYER_NPC_ALIVE = new Translation("combat.rejoin.player.npc-alive").add(ComponentType.CHAT, text("<dark_red>You last time quit while in combat!"));
 	public static final Translation COMBAT_CANNOT_USE_COMMANDS = new Translation("combat.command.canceled").add(ComponentType.CHAT, text("<red>You cannot use this command in combat!"));
 	public static final Translation COMBAT_CANNOT_USE_TRIDENT_RIPTIDE = new Translation("combat.item.trident-riptide-canceled").add(ComponentType.CHAT, text("<red>You cannot use riptide tridents while in combat!"));
 	public static final Translation COMBAT_CANNOT_USE_LUNGE = new Translation("combat.item.lunge-canceled").add(ComponentType.CHAT, text("<red>You cannot use lunge while in combat!"));
@@ -98,8 +98,8 @@ public class Translations {
 	public static final Translation COMMAND_DEATH_EFFECTS_DESCRIPTION = new Translation("commands.death-effects.description").add(ComponentType.CHAT, text("Opens the kill effects cosmetic menu."));
 	public static final Translation COMMAND_HIT_EFFECTS_DESCRIPTION = new Translation("commands.hit-effects.description").add(ComponentType.CHAT, text("Opens the hit effects cosmetic menu."));
 	public static final Translation COMMAND_ARROW_TRAILS_DESCRIPTION = new Translation("commands.arrow-trails.description").add(ComponentType.CHAT, text("Opens the arrow trails cosmetic menu."));
-	public static final Translation COMMAND_SPAWN_NPC_DESCRIPTION = new Translation("commands.spawn-npc.description").add(ComponentType.CHAT, text("Spawns a combat logger test NPC for the getPlayer."));
-	public static final Translation COMMAND_NPC_SPAWNED = new Translation("commands.spawn-npc.spawned").add(ComponentType.CHAT, text("<green>Spawned combat NPC for <white>%getPlayer%<green>."));
+	public static final Translation COMMAND_SPAWN_NPC_DESCRIPTION = new Translation("commands.spawn-npc.description").add(ComponentType.CHAT, text("Spawns a combat logger test NPC for the player."));
+	public static final Translation COMMAND_NPC_SPAWNED = new Translation("commands.spawn-npc.spawned").add(ComponentType.CHAT, text("<green>Spawned combat NPC for <white>%player%<green>."));
 	public static final Translation COMMAND_CONFIG_RELOAD_DESCRIPTION = new Translation("commands.config.reload.description").add(ComponentType.CHAT, text("Reloads the configuration."));
 	public static final Translation COMMAND_CONFIG_RELOADING = new Translation("commands.config.reloading").add(ComponentType.CHAT, text("<yellow>Reloading fluffy config..."));
 	public static final Translation COMMAND_CONFIG_RELOADED = new Translation("commands.config.reloaded").add(ComponentType.CHAT, text("<green>Reloaded configuration!"));
@@ -108,12 +108,12 @@ public class Translations {
 			text("<red><bold>Fluffy <gray>| <white>v%version%").appendNewline(),
 			text("<gray>- Authors: <white>%authors%")
 	);
-	public static final Translation COMMAND_STATISTICS_SPECIFY_PLAYER = new Translation("commands.statistics.specify-getPlayer").add(ComponentType.CHAT, text("<red>You must specify a getPlayer when running from console: /stats <getPlayer>"));
+	public static final Translation COMMAND_STATISTICS_SPECIFY_PLAYER = new Translation("commands.statistics.specify-player").add(ComponentType.CHAT, text("<red>You must specify a player when running from console: /stats <player>"));
 	public static final Translation COMMAND_STATISTICS_LOADING = new Translation("commands.statistics.loading").add(ComponentType.CHAT, text("<yellow>Loading..."));
-	public static final Translation COMMAND_STATISTICS_LOAD_FAILED = new Translation("commands.statistics.load-failed").add(ComponentType.CHAT, text("<red>Could not load statistics for %getPlayer%"));
+	public static final Translation COMMAND_STATISTICS_LOAD_FAILED = new Translation("commands.statistics.load-failed").add(ComponentType.CHAT, text("<red>Could not load statistics for %player%"));
 	public static final Translation COMMAND_STATISTICS_EDIT_SPECIFY_AMOUNT = new Translation("commands.statistics.edit.specify-amount").add(ComponentType.CHAT, text("<red>You must specify an amount for action %action%."));
 	public static final Translation COMMAND_STATISTICS_EDIT_AMOUNT_NON_NEGATIVE = new Translation("commands.statistics.edit.amount-non-negative").add(ComponentType.CHAT, text("<red>Amount must be a non-negative number."));
-	public static final Translation COMMAND_STATISTICS_EDIT_SUCCESS = new Translation("commands.statistics.edit.success").add(ComponentType.CHAT, text("<green>Successfully %action% %statistic% for %getPlayer% (%old_value% -> %new_value%)."));
+	public static final Translation COMMAND_STATISTICS_EDIT_SUCCESS = new Translation("commands.statistics.edit.success").add(ComponentType.CHAT, text("<green>Successfully %action% %statistic% for %player% (%old_value% -> %new_value%)."));
 	public static final Translation DEBUG_GUI_SLOT_CLICKED = new Translation("commands.debug.gui-slots.clicked").add(ComponentType.CHAT, text("<yellow>You've clicked slot: <white>%slot%"));
 	public static final Translation COMMAND_PLUGIN_HOOKS_DESCRIPTION = new Translation("commands.plugin-hooks.description").add(ComponentType.CHAT, text("Displays plugin hook states."));
 	public static final Translation COMMAND_PLUGIN_HOOKS_INFO = new Translation("commands.plugin-hooks.info").add(ComponentType.CHAT, text("<yellow>Hook: <white>%name% <gray>| State: <green>%state%"));
@@ -129,8 +129,8 @@ public class Translations {
 	public static final Translation SETTING_ACTION_BAR_HEALTH_MODE = new Translation("setting.action-bar.health-design").add(ComponentType.CHAT, text("Health Design: %design%"));
 	public static final Translation SETTING_ACTION_BAR_TIMER_MODE = new Translation("setting.action-bar.timer-design").add(ComponentType.CHAT, text("Timer Design: %design%"));
 
-	public static final Translation NEW_PLAYER_PROTECTION_INFORM_ATTACKER = new Translation("new-getPlayer.protection.inform-attacker").add(ComponentType.CHAT, text("<white>%getPlayer% <red>is currently protected"));
-	public static final Translation NEW_PLAYER_PROTECTION_INFORM_VICTIM = new Translation("new-getPlayer.protection.inform-attacker").add(ComponentType.CHAT, text("<green>You are protected from getPlayer combat for <white>%time_left% <green>seconds"));
+	public static final Translation NEW_PLAYER_PROTECTION_INFORM_ATTACKER = new Translation("new-player.protection.inform-attacker").add(ComponentType.CHAT, text("<white>%player% <red>is currently protected"));
+	public static final Translation NEW_PLAYER_PROTECTION_INFORM_VICTIM = new Translation("new-player.protection.inform-victim").add(ComponentType.CHAT, text("<green>You are protected from player combat for <white>%time_left% <green>seconds"));
 
 	// Leaderboard formatting
 	public static final Translation LEADERBOARD_FORMAT_CHAT_ENTRY = new Translation("leaderboards.format.chat.entry").add(ComponentType.CHAT, text("<gold>#%rank% <yellow>%name% <gray>- <white>%score%"));
@@ -165,6 +165,36 @@ public class Translations {
 	);
 	public static final Translation LEADERBOARD_KILLSTREAK_HOLOGRAM = new Translation("leaderboards.killstreak.hologram").add(ComponentType.CHAT,
 			text("<gold><bold>Top Killstreak</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_CURRENT_KILLSTREAK_CHAT = new Translation("leaderboards.current_killstreak.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Current Killstreak ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_CURRENT_KILLSTREAK_HOLOGRAM = new Translation("leaderboards.current_killstreak.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Current Killstreak</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_DEATHSTREAK_CHAT = new Translation("leaderboards.deathstreak.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Deathstreak ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_DEATHSTREAK_HOLOGRAM = new Translation("leaderboards.deathstreak.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Deathstreak</bold></gold>").appendNewline(),
+			text("%entries%")
+	);
+
+	public static final Translation LEADERBOARD_CURRENT_DEATHSTREAK_CHAT = new Translation("leaderboards.current_deathstreak.chat").add(ComponentType.CHAT,
+			text("<gold><bold>━━━━━ Top Current Deathstreak ━━━━━</bold></gold>").appendNewline(),
+			text("%entries%").appendNewline(),
+			text("<gold><bold>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</bold></gold>")
+	);
+	public static final Translation LEADERBOARD_CURRENT_DEATHSTREAK_HOLOGRAM = new Translation("leaderboards.current_deathstreak.hologram").add(ComponentType.CHAT,
+			text("<gold><bold>Top Current Deathstreak</bold></gold>").appendNewline(),
 			text("%entries%")
 	);
 
@@ -247,7 +277,7 @@ public class Translations {
 	public static final Translation LEADERBOARD_ADMIN_LIST_EMPTY = new Translation("leaderboards.admin.list.empty").add(ComponentType.CHAT, text("<gray>No leaderboard holograms registered."));
 	public static final Translation LEADERBOARD_ADMIN_UPDATE_SUCCESS = new Translation("leaderboards.admin.update.success").add(ComponentType.CHAT, text("<green>Updated leaderboard hologram <white>%name%<green>."));
 	public static final Translation LEADERBOARD_ADMIN_UPDATE_ALL = new Translation("leaderboards.admin.update.all").add(ComponentType.CHAT, text("<green>Updated all <white>%count%<green> leaderboard hologram(s)."));
-	public static final Translation LEADERBOARD_ADMIN_PLAYER_ONLY = new Translation("leaderboards.admin.getPlayer-only").add(ComponentType.CHAT, text("<red>Only players can set leaderboard holograms at their location."));
+	public static final Translation LEADERBOARD_ADMIN_PLAYER_ONLY = new Translation("leaderboards.admin.player-only").add(ComponentType.CHAT, text("<red>Only players can set leaderboard holograms at their location."));
 	public static final Translation LEADERBOARD_UNKNOWN_TYPE = new Translation("leaderboards.unknown-type").add(ComponentType.CHAT, text("<red>Unknown leaderboard type: <white>%type%<red>. Available types: <white>%types%"));
 	public static final Translation COMMAND_LEADERBOARD_DESCRIPTION = new Translation("commands.leaderboard.description").add(ComponentType.CHAT, text("Views top statistics leaderboards."));
 	public static final Translation COMMAND_LEADERBOARD_ADMIN_DESCRIPTION = new Translation("commands.leaderboard.admin.description").add(ComponentType.CHAT, text("Manages leaderboard holograms."));

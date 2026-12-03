@@ -1,8 +1,8 @@
 package bet.astral.fluffy.api.setting;
 
-import bet.astral.fluffy.api.actionbar.ActionBarMode;
-import bet.astral.fluffy.api.actionbar.HealthDesign;
-import bet.astral.fluffy.api.actionbar.TimerDesign;
+import bet.astral.fluffy.api.setting.actionbar.ActionBarMode;
+import bet.astral.fluffy.api.setting.actionbar.HealthDesign;
+import bet.astral.fluffy.api.setting.actionbar.TimerDesign;
 import bet.astral.fluffy.messenger.Translations;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderCollection;
 import bet.astral.messenger.v2.placeholder.collection.PlaceholderList;

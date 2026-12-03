@@ -1,6 +1,6 @@
 package bet.astral.fluffy.hooks.npc.citizens.traits;
 
-import bet.astral.fluffy.api.CombatUser;
+import bet.astral.fluffy.api.combat.user.CombatUser;
 import lombok.Getter;
 import lombok.Setter;
 import net.citizensnpcs.api.trait.Trait;

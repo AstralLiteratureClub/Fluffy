@@ -1,7 +1,7 @@
 package bet.astral.fluffy.listeners.region;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.events.player.PlayerCombatFullEndEvent;
+import bet.astral.fluffy.api.events.player.PlayerCombatFullEndEvent;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;

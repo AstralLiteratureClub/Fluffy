@@ -48,3 +48,5 @@ build
 /libs/
 *.zip
 *.7z
+/run-folia/
+/run/

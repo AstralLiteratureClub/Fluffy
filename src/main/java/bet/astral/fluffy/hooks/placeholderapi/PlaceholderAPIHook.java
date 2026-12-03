@@ -1,15 +1,14 @@
 package bet.astral.fluffy.hooks.placeholderapi;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.api.BlockCombatUser;
-import bet.astral.fluffy.api.CombatTag;
-import bet.astral.fluffy.api.CombatUser;
+import bet.astral.fluffy.api.combat.user.BlockCombatUser;
+import bet.astral.fluffy.api.combat.tag.CombatTag;
+import bet.astral.fluffy.api.combat.user.CombatUser;
 import bet.astral.fluffy.hooks.Hook;
 import bet.astral.fluffy.hooks.HookState;
 import bet.astral.fluffy.manager.CombatManager;
-import bet.astral.fluffy.manager.UserManager;
-import bet.astral.fluffy.statistic.Account;
-import bet.astral.fluffy.statistic.Statistics;
+import bet.astral.fluffy.api.statistic.StatisticAccount;
+import bet.astral.fluffy.api.statistic.Statistics;
 import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.PlaceholderAPIPlugin;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
@@ -226,28 +225,28 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 		if (fluffy.getStatisticManager() == null || player == null) {
 			return 0;
 		}
-		Account account = fluffy.getStatisticManager().get(player.getUniqueId());
+		StatisticAccount statisticAccount = fluffy.getStatisticManager().get(player.getUniqueId());
 
-		if (account == null){
+		if (statisticAccount == null){
 			return 0;
 		}
 		switch (stat.toLowerCase()) {
 			case "kills"-> {
 				switch (type.toLowerCase()) {
 					case "total" -> {
-						return account.getStatistic(Statistics.KILLS_GLOBAL);
+						return statisticAccount.getStatistic(Statistics.KILLS_GLOBAL);
 					}
 					case "anchor"-> {
-						return account.getStatistic(Statistics.KILLS_ANCHOR);
+						return statisticAccount.getStatistic(Statistics.KILLS_ANCHOR);
 					}
 					case "tnt"->{
-						return account.getStatistic(Statistics.KILLS_TNT);
+						return statisticAccount.getStatistic(Statistics.KILLS_TNT);
 					}
 					case "crystal"->{
-						return account.getStatistic(Statistics.KILLS_CRYSTAL);
+						return statisticAccount.getStatistic(Statistics.KILLS_CRYSTAL);
 					}
 					case "bed"->{
-						return account.getStatistic(Statistics.KILLS_BED);
+						return statisticAccount.getStatistic(Statistics.KILLS_BED);
 					}
 					default -> {
 						return 0;
@@ -257,19 +256,19 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 			case "deaths"->{
 				switch (type.toLowerCase()){
 					case "total" -> {
-						return account.getStatistic(Statistics.DEATHS_GLOBAL);
+						return statisticAccount.getStatistic(Statistics.DEATHS_GLOBAL);
 					}
 					case "anchor"-> {
-						return account.getStatistic(Statistics.DEATHS_ANCHOR);
+						return statisticAccount.getStatistic(Statistics.DEATHS_ANCHOR);
 					}
 					case "tnt"->{
-						return account.getStatistic(Statistics.DEATHS_TNT);
+						return statisticAccount.getStatistic(Statistics.DEATHS_TNT);
 					}
 					case "crystal"->{
-						return account.getStatistic(Statistics.DEATHS_CRYSTAL);
+						return statisticAccount.getStatistic(Statistics.DEATHS_CRYSTAL);
 					}
 					case "bed"->{
-						return account.getStatistic(Statistics.DEATHS_BED);
+						return statisticAccount.getStatistic(Statistics.DEATHS_BED);
 					}
 					default -> {
 						return 0;
@@ -277,10 +276,10 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Hook {
 				}
 			}
 			case "killstreak"->{
-				return account.getStatistic(Statistics.STREAK_KILLS);
+				return statisticAccount.getStatistic(Statistics.STREAK_KILLS);
 			}
 			case "deathstreak"->{
-				return account.getStatistic(Statistics.STREAK_DEATHS);
+				return statisticAccount.getStatistic(Statistics.STREAK_DEATHS);
 			}
 			case "totem_activated", "totem_resurrections" ->{
 				return 0;
