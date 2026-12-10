@@ -13,7 +13,7 @@ aura = "1.2.3"
 more-for-java = "1.0.2"
 message-manager = "2.5.1-6"
 guiman = "1.3.1-3"
-cloud-plus-plus = "1.3.1-2"
+cloud-plus-plus = "1.3.2"
 cloud-minecraft = "2.0.1"
 cloud-translations = "1.0.0-beta.2"
 classgraph = "4.8.184"
@@ -55,7 +55,7 @@ citizens = { module = "net.citizensnpcs:citizens-main", version.ref = "citizens"
 sentinel = { module = "org.mcmonkey:sentinel", version.ref = "sentinel" }
 
 [bundles]
-astral = ["more-for-java", "message-manager", "guiman", "cloud-plus-plus", "aura"]
+astral = ["more-for-java", "guiman", "cloud-plus-plus", "aura"] # "message-manager"
 cloud = ["cloud-paper", "cloud-brigadier", "cloud-minecraft-extras", "cloud-translations-bukkit"]
 jeff-media = ["armor-equip-event", "more-persistent-data-types"]
 

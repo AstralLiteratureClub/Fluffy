@@ -45,6 +45,7 @@ configurations {
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://oss.sonatype.org/content/repositories/snapshots/")
@@ -102,7 +103,6 @@ val downloadHooks = tasks.register("downloadHooks") {
 }
 
 // --- Dependencies ---
-
 dependencies {
     // Paper server & NMS dev bundle
     paperweight.paperDevBundle(libs.versions.paper.dev.bundle.get())
@@ -112,6 +112,8 @@ dependencies {
     paperLibrary(libs.bundles.cloud)
     paperLibrary(libs.bundles.jeff.media)
     paperLibrary(libs.classgraph)
+
+    implementation("bet.astral:messenger:2.5.1-8")
 
     // External server plugins (compileOnly)
     compileOnly(libs.placeholderapi)

@@ -9,9 +9,6 @@ authors: [Antritus]
 
 dependencies:
   server:
-    aura:
-      load: BEFORE
-      required: true
     PlaceholderAPI:
       load: BEFORE
       required: false
