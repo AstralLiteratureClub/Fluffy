@@ -424,7 +424,6 @@ public abstract class RegionManager implements Manager {
         if (world != null && world.isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
             Chunk chunk = loc.getChunk();
             DetectionHelper.clearBlockData(chunk, loc);
-            FluffyCombat.clearBlockData(chunk, loc);
         }
         if (fluffy != null && fluffy.getBlockUserManager() != null) {
             BlockCombatUser blockUser = fluffy.getBlockUserManager().getUser(loc);
