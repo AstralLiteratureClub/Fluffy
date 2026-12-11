@@ -96,26 +96,6 @@ glowing:
 
 
 hooks:
-  # Wormhole Teleport plugin
-  wormhole:
-    # True/False
-    enabled: false
-    # What kind of action in wormhole should be disabled in combat
-    disable-effects:
-      # /tpa
-      # True/False
-      tpa: true
-      # /tpahere
-      # True/False
-      tpahere: true
-      # /tpaccept
-      tpaccept:
-        # /tpaccept // /tpaccept here [name]
-        # True/False
-        here: true
-        # /tpaccept // /tpaccept to [name]
-        # True/False
-        to: true
   placeholderapi:
     # True/False
     enabled: true
@@ -147,6 +127,12 @@ trident:
   riptide:
     allow-in-combat: false
 
+spear:
+  lunge:
+    # Denies the use of lunge enchantment in combat.
+    # Bypass permission: fluffy.bypass.combat-spear-lunge
+    # True/False
+    allow-in-combat: false
 
 combat-log:
   # Configurations for players logging out in combat
@@ -155,69 +141,6 @@ combat-log:
     # Enabled combat log management
     # True/False
     enabled: false
-    discord-dms:
-      # Allow players to link their account to minecraft and receive a private message of the player combat logging.
-      # True/False
-      enabled: true
-      # The json is custom, so you can create custom messages in dc-gen.astral.bet
-      # TODO make the website
-      # action = SPAWN_NPC
-      npc:
-        # JSON STRING
-        spawn:
-          type: EMBED
-          title: You have quit in combat in ASTRAL!
-          color: '#b40000'
-          description: You have left **astral** in combat. Leaving the server in combat
-            will spawn a NPC at your position and it can be killed! Log back in and
-            defend yourself or risk yourself dying!
-          footer:
-            footer: Astral
-            imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
-          timestamp: '%%HH:mm:ss DD:MM:yyyy'
-        death:
-          type: EMBED
-          title: You have quit in combat in ASTRAL!
-          color: '#2b0000'
-          description: You have left **astral** in combat. Your NPC was killed! Your
-            items have dropped to the ground!
-          footer:
-            footer: Astral
-            imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
-          timestamp: '%%HH:mm:ss DD:MM:yyyy'
-        safe:
-          type: EMBED
-          title: You have quit in combat in ASTRAL!
-          color: '#13a100'
-          description: You have left **astral** in combat. Your NPC was lucky and
-            was not killed in the combat timer!!
-          footer:
-            footer: Astral
-            imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
-          timestamp: '%%HH:mm:ss DD:MM:yyyy'
-
-      # action = Kill
-      death:
-        type: EMBED
-        title: You have quit in combat in ASTRAL!
-        color: '#b20000'
-        description: You have left **astral** in combat. You were instantly killed!
-          Next time do not log out in combat!
-        footer:
-          footer: Astral
-          imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
-        timestamp: '%%HH:mm:ss DD:MM:yyyy'
-      # action = NOTHING
-      none:
-        type: EMBED
-        title: You have quit in combat in ASTRAL!
-        color: '#b20000'
-        description: You have left **astral** in combat. Remember combat logging is
-          ruining the fun for everyone!
-        footer:
-          footer: Astral
-          imageURL: https://cdn.discordapp.com/attachments/1096866323314774028/1147850032956047391/astral.png
-        timestamp: '%%HH:mm:ss DD:MM:yyyy'
     # What should happen when player combat logs?
     # SPAWN_NPC <- Requires citizens
     # NOTHING, KILL, SPAWN_NPC
@@ -282,6 +205,8 @@ commands:
       - repairall
       - spawn
       - warp
+      - pwarp
+
 
 #
 anchors:
@@ -363,7 +288,6 @@ dispensers:
   potions-begin-combat: true
 
 # Cooldowns. What items should be in cooldown in combat
-# TODO fix cooldowns
 cooldowns:
   # Enabled?
   # True/False
