@@ -23,6 +23,8 @@ public class TridentListener implements Listener {
 			return;
 		}
 		CombatManager combatManager = fluffy.getCombatManager();
+
+
 		Player player = e.getPlayer();
 		if (combatManager != null && combatManager.hasTags(player)) {
 			e.setCancelled(true);

@@ -112,7 +112,7 @@ elytra:
   # Denies use of elytra in combat
   # TRUE/FALSE
   # Bypass permission: fluffy.bypass.combat-elytra
-  allow-in-combat: FALSE
+  allow-in-combat: false
   # True/False
   rocket-boost:
     # Denies use of rocket boosting with elytra in combat
@@ -125,14 +125,14 @@ trident:
   # Bypass permission: fluffy.bypass.combat-trident-riptide
   # True/False
   riptide:
-    allow-in-combat: false
+    allow-in-combat: true
 
 spear:
   lunge:
     # Denies the use of lunge enchantment in combat.
     # Bypass permission: fluffy.bypass.combat-spear-lunge
     # True/False
-    allow-in-combat: false
+    allow-in-combat: true
 
 combat-log:
   # Configurations for players logging out in combat
@@ -206,6 +206,7 @@ commands:
       - spawn
       - warp
       - pwarp
+      - fly
 
 
 #

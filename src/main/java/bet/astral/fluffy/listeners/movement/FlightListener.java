@@ -6,6 +6,7 @@ import bet.astral.fluffy.api.combat.user.CombatUser;
 import bet.astral.fluffy.api.events.CombatEnterEvent;
 import bet.astral.fluffy.api.events.player.PlayerCombatFullEndEvent;
 import bet.astral.fluffy.configs.CombatConfig;
+import bet.astral.fluffy.manager.CombatManager;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -14,6 +15,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.jetbrains.annotations.Nullable;
@@ -27,12 +29,39 @@ public class FlightListener implements Listener {
 
 	public FlightListener(FluffyCombat fluffy) {
 		this.fluffy = fluffy;
+		CombatConfig config = fluffy.getCombatConfig();
+		fluffy.printDebug("FlightListener initialized (mode="
+				+ (config != null ? config.getFlightMode() : "null")
+				+ ", ticks=" + (config != null ? config.getFlightTicks() : "null") + ")");
+
+		Bukkit.getGlobalRegionScheduler().runAtFixedRate(fluffy, task -> {
+			if (FluffyCombat.emergencyStop || !fluffy.isEnabled()) {
+				task.cancel();
+				return;
+			}
+			CombatConfig currentConfig = fluffy.getCombatConfig();
+			if (currentConfig == null || currentConfig.getFlightMode() == CombatConfig.FlightMode.ALLOW) {
+				return;
+			}
+			CombatManager combatManager = fluffy.getCombatManager();
+			if (combatManager == null) {
+				return;
+			}
+			for (Player player : Bukkit.getOnlinePlayers()) {
+				if (!combatManager.hasTags(player)) {
+					continue;
+				}
+				runOnPlayerThread(player, () -> enforceFlight(player, currentConfig, "periodic-check"));
+			}
+		}, 5L, 5L);
 	}
 
-	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-	private void onCombatEnter(CombatEnterEvent event) {
+	@EventHandler(priority = EventPriority.MONITOR)
+	public void onCombatEnter(CombatEnterEvent event) {
 		CombatConfig config = fluffy.getCombatConfig();
 		if (config == null || config.getFlightMode() == CombatConfig.FlightMode.ALLOW) {
+			fluffy.printDebug("FlightListener.onCombatEnter skipped (mode="
+					+ (config != null ? config.getFlightMode() : "null") + ")");
 			return;
 		}
 
@@ -49,7 +78,7 @@ public class FlightListener implements Listener {
 	}
 
 	@EventHandler
-	private void onCombatEnd(PlayerCombatFullEndEvent event) {
+	public void onCombatEnd(PlayerCombatFullEndEvent event) {
 		OfflinePlayer player = event.getPlayer();
 		if (player instanceof Player oPlayer && fluffy.getUserManager() != null) {
 			resetFlightState(fluffy.getUserManager().getUser(oPlayer));
@@ -57,14 +86,14 @@ public class FlightListener implements Listener {
 	}
 
 	@EventHandler
-	private void onQuit(PlayerQuitEvent event) {
+	public void onQuit(PlayerQuitEvent event) {
 		if (fluffy.getUserManager() != null) {
 			resetFlightState(fluffy.getUserManager().getUser(event.getPlayer()));
 		}
 	}
 
-	@EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-	private void onFlightToggle(PlayerToggleFlightEvent event) {
+	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
+	public void onFlightToggle(PlayerToggleFlightEvent event) {
 		CombatConfig config = fluffy.getCombatConfig();
 		if (config == null || config.getFlightMode() == CombatConfig.FlightMode.ALLOW) {
 			return;
@@ -80,24 +109,28 @@ public class FlightListener implements Listener {
 
 		CombatUser user = fluffy.getUserManager() != null ? fluffy.getUserManager().getUser(player) : null;
 		boolean toggleOn = event.isFlying();
+		fluffy.printDebug("FlightListener.onFlightToggle for " + player.getName()
+				+ " (toggleOn=" + toggleOn + ", mode=" + config.getFlightMode()
+				+ ", ticks=" + config.getFlightTicks()
+				+ ", timer=" + (user != null ? user.getFlightTimer() : "null") + ")");
+
 		if (!toggleOn) {
 			cancelFlightTask(user);
+			if (isStrictDeny(config)) {
+				disableFlight(player, "toggle-off-deny");
+			}
 			return;
 		}
 
-		if (config.getFlightMode() == CombatConfig.FlightMode.DENY) {
+		if (isStrictDeny(config)) {
 			event.setCancelled(true);
-			disableFlight(player);
+			disableFlight(player, "toggle-deny");
+			scheduleDelayedDisable(player, "toggle-deny-delayed");
 			return;
 		}
 
 		int configuredTicks = config.getFlightTicks();
 		if (configuredTicks < 0) {
-			return;
-		}
-		if (configuredTicks == 0) {
-			event.setCancelled(true);
-			disableFlight(player);
 			return;
 		}
 		if (user == null) {
@@ -109,11 +142,31 @@ public class FlightListener implements Listener {
 		}
 		if (user.getFlightTimer() <= 0) {
 			event.setCancelled(true);
-			disableFlight(player);
+			disableFlight(player, "toggle-ticks-expired");
+			scheduleDelayedDisable(player, "toggle-ticks-expired-delayed");
 			return;
 		}
 
 		startFlightTimer(player, user);
+	}
+
+	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+	public void onPlayerMove(PlayerMoveEvent event) {
+		Player player = event.getPlayer();
+		if (!player.isFlying() && !player.getAllowFlight()) {
+			return;
+		}
+		if (player.getGameMode() == GameMode.SPECTATOR) {
+			return;
+		}
+		CombatConfig config = fluffy.getCombatConfig();
+		if (config == null || config.getFlightMode() == CombatConfig.FlightMode.ALLOW) {
+			return;
+		}
+		if (fluffy.getCombatManager() == null || !fluffy.getCombatManager().hasTags(player)) {
+			return;
+		}
+		enforceFlight(player, config, "move");
 	}
 
 	private void handleCombatEnter(@Nullable CombatUser user, CombatConfig config) {
@@ -122,43 +175,57 @@ public class FlightListener implements Listener {
 			return;
 		}
 
-		if (config.getFlightMode() == CombatConfig.FlightMode.DENY) {
+		fluffy.printDebug("FlightListener.handleCombatEnter for " + player.getName()
+				+ " (mode=" + config.getFlightMode()
+				+ ", ticks=" + config.getFlightTicks()
+				+ ", isFlying=" + player.isFlying()
+				+ ", allowFlight=" + player.getAllowFlight() + ")");
+
+		runOnPlayerThread(player, () -> {
+			enforceFlight(player, config, "combat-enter");
+			if (isStrictDeny(config)) {
+				scheduleDelayedDisable(player, "combat-enter-delayed");
+			}
+		});
+	}
+
+	private void enforceFlight(Player player, CombatConfig config, String reason) {
+		if (!player.isOnline() || player.getGameMode() == GameMode.SPECTATOR) {
+			return;
+		}
+		if (fluffy.getCombatManager() == null || !fluffy.getCombatManager().hasTags(player)) {
+			return;
+		}
+
+		CombatUser user = fluffy.getUserManager() != null ? fluffy.getUserManager().getUser(player) : null;
+		if (isStrictDeny(config)) {
 			cancelFlightTask(user);
-			runOnPlayerThread(player, () -> disableFlight(player));
+			disableFlight(player, reason);
 			return;
 		}
 
 		int configuredTicks = config.getFlightTicks();
-		if (configuredTicks < 0) {
-			return;
-		}
-		if (configuredTicks == 0) {
-			cancelFlightTask(user);
-			runOnPlayerThread(player, () -> disableFlight(player));
+		if (configuredTicks < 0 || user == null) {
 			return;
 		}
 
 		if (user.getFlightTimer() == UNSET_FLIGHT_TIMER) {
 			user.setFlightTimer(configuredTicks);
 		}
-
-		runOnPlayerThread(player, () -> {
-			if (!player.isOnline() || player.getGameMode() == GameMode.SPECTATOR) {
-				return;
-			}
-			if (fluffy.getCombatManager() == null || !fluffy.getCombatManager().hasTags(player)) {
-				return;
-			}
-			if (user.getFlightTimer() <= 0) {
-				disableFlight(player);
-			} else if (player.isFlying()) {
+		if (user.getFlightTimer() <= 0) {
+			cancelFlightTask(user);
+			disableFlight(player, reason + "-ticks-expired");
+		} else if (player.isFlying()) {
+			ScheduledTask currentTask = user.getTaskFlightTimer();
+			if (currentTask == null || currentTask.isCancelled()) {
 				startFlightTimer(player, user);
 			}
-		});
+		}
 	}
 
 	private void startFlightTimer(Player player, CombatUser user) {
 		cancelFlightTask(user);
+		fluffy.printDebug("FlightListener.startFlightTimer for " + player.getName() + " (remaining=" + user.getFlightTimer() + ")");
 		user.setTaskFlightTimer(player.getScheduler().runAtFixedRate(fluffy,
 				task -> {
 					if (!player.isOnline() || fluffy.getCombatManager() == null || !fluffy.getCombatManager().hasTags(player)) {
@@ -182,21 +249,57 @@ public class FlightListener implements Listener {
 						if (user.getTaskFlightTimer() == task) {
 							user.setTaskFlightTimer(null);
 						}
-						disableFlight(player);
+						disableFlight(player, "timer-expired");
 					}
 				}, () -> resetFlightState(user), 1L, 1L));
 	}
 
-	private void disableFlight(Player player) {
+	private void scheduleDelayedDisable(Player player, String reason) {
+		player.getScheduler().runDelayed(fluffy, task -> {
+			CombatConfig currentConfig = fluffy.getCombatConfig();
+			if (currentConfig == null || currentConfig.getFlightMode() == CombatConfig.FlightMode.ALLOW) {
+				return;
+			}
+			if (!player.isOnline() || player.getGameMode() == GameMode.SPECTATOR) {
+				return;
+			}
+			if (fluffy.getCombatManager() == null || !fluffy.getCombatManager().hasTags(player)) {
+				return;
+			}
+			if (isStrictDeny(currentConfig)) {
+				disableFlight(player, reason);
+			} else if (fluffy.getUserManager() != null) {
+				CombatUser user = fluffy.getUserManager().getUser(player);
+				if (user != null && user.getFlightTimer() != UNSET_FLIGHT_TIMER && user.getFlightTimer() <= 0) {
+					disableFlight(player, reason);
+				}
+			}
+		}, null, 1L);
+	}
+
+	private boolean isStrictDeny(CombatConfig config) {
+		return config.getFlightMode() == CombatConfig.FlightMode.DENY
+				|| (config.getFlightMode() == CombatConfig.FlightMode.ALLOW_TICKS && config.getFlightTicks() == 0);
+	}
+
+	private void disableFlight(Player player, String reason) {
 		if (!player.isOnline() || player.getGameMode() == GameMode.SPECTATOR) {
 			return;
 		}
-		if (player.isFlying()) {
+		boolean wasFlying = player.isFlying();
+		boolean wasAllowed = player.getAllowFlight();
+		if (!wasFlying && !wasAllowed) {
+			return;
+		}
+		if (wasFlying) {
 			player.setFlying(false);
 		}
-		if (player.getAllowFlight()) {
+		if (wasAllowed) {
 			player.setAllowFlight(false);
 		}
+		fluffy.printDebug("FlightListener.disableFlight for " + player.getName()
+				+ " (" + reason + "): wasFlying=" + wasFlying + ", wasAllowed=" + wasAllowed
+				+ ", nowFlying=" + player.isFlying() + ", nowAllowed=" + player.getAllowFlight());
 	}
 
 	private void runOnPlayerThread(Player player, Runnable action) {
