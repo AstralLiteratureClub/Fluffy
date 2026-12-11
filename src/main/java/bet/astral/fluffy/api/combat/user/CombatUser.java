@@ -42,7 +42,7 @@ public class CombatUser {
 	private UUID lastFireDamage = null;
 
 	private ScheduledTask taskFlightTimer;
-	private int flightTimer;
+	private int flightTimer = Integer.MIN_VALUE;
 
 	private ScheduledTask taskTotemTimer;
 	private ScheduledTask taskRejoinTimer;
