@@ -334,5 +334,12 @@ public class FlightListener implements Listener {
 		}
 		cancelFlightTask(user);
 		user.setFlightTimer(UNSET_FLIGHT_TIMER);
+
+		OfflinePlayer player = user.getPlayer();
+		if (player instanceof Player oPlayer) {
+			if (oPlayer.getGameMode() == GameMode.CREATIVE) {
+				oPlayer.setAllowFlight(true);
+			}
+		}
 	}
 }
