@@ -12,6 +12,7 @@ import java.sql.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import bet.astral.fluffy.api.leaderboard.LeaderboardEntry;
+import org.jetbrains.annotations.Nullable;
 
 public class StatisticsDatabase extends Connect {
     private static final Map<String, String> EXPECTED_COLUMNS = new LinkedHashMap<>();
@@ -201,62 +202,72 @@ public class StatisticsDatabase extends Connect {
                 .exceptionally(exception("Encountered error while trying to save user of " + statisticAccount.getId()));
     }
 
+    @Nullable
+    public StatisticAccount loadSync(UUID uniqueId) {
+        if (uniqueId == null) {
+            return null;
+        }
+        synchronized (this) {
+            try {
+                if (getConnection() == null || getConnection().isClosed()) {
+                    return null;
+                }
+                StatisticAccountImpl statisticAccount = new StatisticAccountImpl(getFluffy(), uniqueId);
+                try (PackedPreparedStatement getStatement = new PackedPreparedStatement(
+                        getConnection().prepareStatement("SELECT * FROM stats WHERE uniqueId = ?"))) {
+                    getStatement.setUUID(1, uniqueId);
+                    try (ResultSet resultSet = getStatement.executeQuery()) {
+                        PackedResultSet packedSet = new PackedResultSet(resultSet);
+                        if (resultSet != null && resultSet.next()) {
+                            statisticAccount.setRaw(Statistics.KILLS_GLOBAL, packedSet.getInt("kills"));
+                            statisticAccount.setRaw(Statistics.KILLS_ANCHOR, packedSet.getInt("killsAnchor"));
+                            statisticAccount.setRaw(Statistics.KILLS_CRYSTAL, packedSet.getInt("killsCrystal"));
+                            statisticAccount.setRaw(Statistics.KILLS_TNT, packedSet.getInt("killsTNT"));
+                            statisticAccount.setRaw(Statistics.KILLS_BED, packedSet.getInt("killsBed"));
+                            statisticAccount.setRaw(Statistics.DEATHS_GLOBAL, packedSet.getInt("deaths"));
+                            statisticAccount.setRaw(Statistics.DEATHS_ANCHOR, packedSet.getInt("deathsAnchor"));
+                            statisticAccount.setRaw(Statistics.DEATHS_CRYSTAL, packedSet.getInt("deathsCrystal"));
+                            statisticAccount.setRaw(Statistics.DEATHS_TNT, packedSet.getInt("deathsTNT"));
+                            statisticAccount.setRaw(Statistics.DEATHS_BED, packedSet.getInt("deathsBed"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS, packedSet.getInt("killstreak"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_HIGHEST, packedSet.getInt("highestKillstreak"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS, packedSet.getInt("deathstreak"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_HIGHEST, packedSet.getInt("highestDeathstreak"));
+                            statisticAccount.setRaw(Statistics.STREAK_COMBAT_LOGS, packedSet.getInt("combatLogStreak"));
+                            statisticAccount.setRaw(Statistics.COMBAT_LOGS, packedSet.getInt("combatLogs"));
+                            statisticAccount.setRaw(Statistics.KILLS_TOTEM, packedSet.getInt("killsTotem"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_TOTEM, packedSet.getInt("killstreakTotem"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_TOTEM_HIGHEST, packedSet.getInt("highestKillstreakTotem"));
+                            statisticAccount.setRaw(Statistics.DEATHS_TOTEM, packedSet.getInt("deathsTotem"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_TOTEM, packedSet.getInt("deathstreakTotem"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_TOTEM_HIGHEST, packedSet.getInt("highestDeathstreakTotem"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_GLOBAL, packedSet.getInt("streakKillsGlobal"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_GLOBAL, packedSet.getInt("streakDeathsGlobal"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_ANCHOR, packedSet.getInt("streakKillsAnchor"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_ANCHOR, packedSet.getInt("streakDeathsAnchor"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_CRYSTAL, packedSet.getInt("streakKillsCrystal"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_CRYSTAL, packedSet.getInt("streakDeathsCrystal"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_TNT, packedSet.getInt("streakKillsTNT"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_TNT, packedSet.getInt("streakDeathsTNT"));
+                            statisticAccount.setRaw(Statistics.STREAK_KILLS_BED, packedSet.getInt("streakKillsBed"));
+                            statisticAccount.setRaw(Statistics.STREAK_DEATHS_BED, packedSet.getInt("streakDeathsBed"));
+                        }
+                    }
+                }
+
+                return statisticAccount;
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
     public CompletableFuture<StatisticAccount> load(UUID uniqueId){
         if (uniqueId == null) {
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.supplyAsync(()->{
-            synchronized (this) {
-                try {
-                    StatisticAccountImpl statisticAccount = new StatisticAccountImpl(getFluffy(), uniqueId);
-                    try (PackedPreparedStatement getStatement = new PackedPreparedStatement(
-                            getConnection().prepareStatement("SELECT * FROM stats WHERE uniqueId = ?"))) {
-                        getStatement.setUUID(1, uniqueId);
-                        try (ResultSet resultSet = getStatement.executeQuery()) {
-                            PackedResultSet packedSet = new PackedResultSet(resultSet);
-                            if (resultSet != null && resultSet.next()){
-                                statisticAccount.setRaw(Statistics.KILLS_GLOBAL, packedSet.getInt("kills"));
-                                statisticAccount.setRaw(Statistics.KILLS_ANCHOR, packedSet.getInt("killsAnchor"));
-                                statisticAccount.setRaw(Statistics.KILLS_CRYSTAL, packedSet.getInt("killsCrystal"));
-                                statisticAccount.setRaw(Statistics.KILLS_TNT, packedSet.getInt("killsTNT"));
-                                statisticAccount.setRaw(Statistics.KILLS_BED, packedSet.getInt("killsBed"));
-                                statisticAccount.setRaw(Statistics.DEATHS_GLOBAL, packedSet.getInt("deaths"));
-                                statisticAccount.setRaw(Statistics.DEATHS_ANCHOR, packedSet.getInt("deathsAnchor"));
-                                statisticAccount.setRaw(Statistics.DEATHS_CRYSTAL, packedSet.getInt("deathsCrystal"));
-                                statisticAccount.setRaw(Statistics.DEATHS_TNT, packedSet.getInt("deathsTNT"));
-                                statisticAccount.setRaw(Statistics.DEATHS_BED, packedSet.getInt("deathsBed"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS, packedSet.getInt("killstreak"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_HIGHEST, packedSet.getInt("highestKillstreak"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS, packedSet.getInt("deathstreak"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_HIGHEST, packedSet.getInt("highestDeathstreak"));
-                                statisticAccount.setRaw(Statistics.STREAK_COMBAT_LOGS, packedSet.getInt("combatLogStreak"));
-                                statisticAccount.setRaw(Statistics.COMBAT_LOGS, packedSet.getInt("combatLogs"));
-                                statisticAccount.setRaw(Statistics.KILLS_TOTEM, packedSet.getInt("killsTotem"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_TOTEM, packedSet.getInt("killstreakTotem"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_TOTEM_HIGHEST, packedSet.getInt("highestKillstreakTotem"));
-                                statisticAccount.setRaw(Statistics.DEATHS_TOTEM, packedSet.getInt("deathsTotem"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_TOTEM, packedSet.getInt("deathstreakTotem"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_TOTEM_HIGHEST, packedSet.getInt("highestDeathstreakTotem"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_GLOBAL, packedSet.getInt("streakKillsGlobal"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_GLOBAL, packedSet.getInt("streakDeathsGlobal"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_ANCHOR, packedSet.getInt("streakKillsAnchor"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_ANCHOR, packedSet.getInt("streakDeathsAnchor"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_CRYSTAL, packedSet.getInt("streakKillsCrystal"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_CRYSTAL, packedSet.getInt("streakDeathsCrystal"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_TNT, packedSet.getInt("streakKillsTNT"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_TNT, packedSet.getInt("streakDeathsTNT"));
-                                statisticAccount.setRaw(Statistics.STREAK_KILLS_BED, packedSet.getInt("streakKillsBed"));
-                                statisticAccount.setRaw(Statistics.STREAK_DEATHS_BED, packedSet.getInt("streakDeathsBed"));
-                            }
-                        }
-                    }
-
-                    return (StatisticAccount) statisticAccount;
-                } catch (SQLException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }).exceptionally(exception("Encountered error while trying to get stats of " + uniqueId));
+        return CompletableFuture.supplyAsync(() -> loadSync(uniqueId))
+                .exceptionally(exception("Encountered error while trying to get stats of " + uniqueId));
     }
 
     public CompletableFuture<List<LeaderboardEntry>> getLeaderboard(String columnName, int limit) {

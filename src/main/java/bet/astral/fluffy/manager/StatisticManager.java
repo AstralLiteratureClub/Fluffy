@@ -74,6 +74,37 @@ public class StatisticManager implements Listener, Manager {
 		return users.get(player.getUniqueId());
 	}
 
+	@Nullable
+	public StatisticAccount loadSync(UUID uniqueId) {
+		if (uniqueId == null) {
+			return null;
+		}
+		StatisticAccount existing = users.get(uniqueId);
+		if (existing != null) {
+			return existing;
+		}
+		if (fluffy.getStatisticsDatabase() == null) {
+			return null;
+		}
+		try {
+			StatisticAccount account = fluffy.getStatisticsDatabase().loadSync(uniqueId);
+			return registerLoadedAccount(account);
+		} catch (Exception e) {
+			fluffy.getStatisticsDatabase()
+					.exception("Encountered error while trying to get stats of " + uniqueId)
+					.apply(e);
+			return null;
+		}
+	}
+
+	@Nullable
+	public StatisticAccount loadSync(OfflinePlayer player) {
+		if (player == null) {
+			return null;
+		}
+		return loadSync(player.getUniqueId());
+	}
+
 	public CompletableFuture<StatisticAccount> load(UUID uniqueId) {
 		if (uniqueId == null) {
 			return CompletableFuture.completedFuture(null);
@@ -86,14 +117,7 @@ public class StatisticManager implements Listener, Manager {
 			return CompletableFuture.completedFuture(null);
 		}
 		return fluffy.getStatisticsDatabase()
-				.load(uniqueId).thenApply(account -> {
-					if (account != null) {
-						users.put(account.getId(), account);
-						AccountLoadEvent event = new AccountLoadEvent(true, account);
-						event.callEvent();
-					}
-					return account;
-				});
+				.load(uniqueId).thenApply(this::registerLoadedAccount);
 	}
 
 	public CompletableFuture<Void> load(OfflinePlayer player) {
@@ -101,5 +125,19 @@ public class StatisticManager implements Listener, Manager {
 			return CompletableFuture.completedFuture(null);
 		}
 		return load(player.getUniqueId()).thenAccept(account -> {});
+	}
+
+	@Nullable
+	private StatisticAccount registerLoadedAccount(@Nullable StatisticAccount account) {
+		if (account == null) {
+			return null;
+		}
+		StatisticAccount previous = users.putIfAbsent(account.getId(), account);
+		if (previous != null) {
+			return previous;
+		}
+		AccountLoadEvent event = new AccountLoadEvent(!Bukkit.isPrimaryThread(), account);
+		event.callEvent();
+		return account;
 	}
 }
