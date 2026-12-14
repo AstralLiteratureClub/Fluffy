@@ -1,5 +1,6 @@
 package bet.astral.fluffy.listeners.movement;
 
+import bet.astral.fluffy.api.events.CombatEnterEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerEvent;
 import bet.astral.fluffy.configs.CombatConfig;
@@ -23,6 +24,7 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +89,28 @@ public class ElytraListener implements Listener {
         fixItemsList(event.getItemsToKeep());
     }
 
+    @EventHandler(ignoreCancelled = true)
+    public void onCombatEnter(CombatEnterEvent event) {
+        handleElytraItem((Player) event.getCombatTag().getVictim().getPlayer());
+        if (event.getCombatTag().getAttacker().getPlayer() instanceof Player player) {
+            handleElytraItem(player);
+        }
+    }
+
+    public void handleElytraItem(@NonNull Player player) {
+        ItemStack itemStack = player.getInventory().getChestplate();
+        if (itemStack.isEmpty()){
+            return;
+        }
+        if (itemStack.hasData(DataComponentTypes.GLIDER)){
+            return;
+        }
+
+        player.getInventory().setChestplate(
+                makeUnflyableElytra(itemStack));
+    }
+
+
     public void fixItemsList(List<ItemStack> items) {
         if (items == null) return;
         List<ItemStack> newDrops = new ArrayList<>();
@@ -111,14 +135,6 @@ public class ElytraListener implements Listener {
         }
     }
 
-    private ItemStack handleItem(ItemStack itemStack) {
-        if (itemStack != null && itemStack.getPersistentDataContainer().has(ELYTRA_KEY)) {
-            return convertElytraBack(itemStack);
-        }
-        return itemStack;
-    }
-
-
     @EventHandler(priority = EventPriority.HIGHEST)
     private void onQuit(PlayerQuitEvent event) {
         handleEvent(event);
@@ -127,26 +143,29 @@ public class ElytraListener implements Listener {
     @EventHandler
     private void onItemDrop(PlayerDropItemEvent event) {
         event.getItemDrop().setItemStack(
-                handleItem(event.getItemDrop().getItemStack()));
+                convertElytraBack(event.getItemDrop().getItemStack()));
     }
 
     @EventHandler
     private void onItemPickup(PlayerAttemptPickupItemEvent event) {
         event.getItem().setItemStack(
-                handleItem(event.getItem().getItemStack()));
+                convertElytraBack(event.getItem().getItemStack()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void onItemInventoryPickup(InventoryClickEvent event) {
-        event.setCurrentItem(handleItem(event.getCurrentItem()));
+        event.setCurrentItem(convertElytraBack(event.getCurrentItem()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     private void onSwap(ArmorEquipEvent event) {
-        event.setNewArmorPiece(handleItem(event.getNewArmorPiece()));
-        event.setOldArmorPiece(handleItem(event.getOldArmorPiece()));
-    }
+        event.setOldArmorPiece(convertElytraBack(event.getOldArmorPiece()));
+        event.setNewArmorPiece(convertElytraBack(event.getNewArmorPiece()));
 
+        if (fluffy.getCombatManager().hasTags(event.getPlayer())){
+            event.setNewArmorPiece(makeUnflyableElytra(event.getNewArmorPiece()));
+        }
+    }
 
     @EventHandler
     private void onEntityToggleGlide(EntityToggleGlideEvent e) {
