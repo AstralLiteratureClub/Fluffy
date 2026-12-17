@@ -54,6 +54,7 @@ public class CitizensNPCManager extends NPCManager implements Listener {
                 .avoidWater(true);
         npc.setFlyable(false);
 
+        bet.astral.fluffy.listeners.movement.ElytraListener.restorePlayerElytras(whoToClone);
         Inventory inventory = npc.getOrAddTrait(Inventory.class);
 
         PlayerInventory playerInventory = whoToClone.getInventory();

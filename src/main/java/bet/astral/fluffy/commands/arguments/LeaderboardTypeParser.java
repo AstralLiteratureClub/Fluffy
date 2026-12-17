@@ -1,6 +1,9 @@
 package bet.astral.fluffy.commands.arguments;
 
+import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.leaderboard.LeaderboardType;
+import bet.astral.fluffy.messenger.FluffyMessenger;
+import bet.astral.messenger.v2.component.ComponentType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -16,6 +19,7 @@ import org.incendo.cloud.suggestion.SuggestionProvider;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -42,8 +46,18 @@ public class LeaderboardTypeParser<C> implements ArgumentParser<C, LeaderboardTy
 
     @Override
     public @NonNull CompletableFuture<? extends @NonNull Iterable<? extends @NonNull Suggestion>> suggestionsFuture(@NonNull CommandContext<C> context, @NonNull CommandInput input) {
+        FluffyMessenger messenger = FluffyCombat.getPlugin(FluffyCombat.class).getMessenger();
         return CompletableFuture.supplyAsync(() -> Arrays.stream(LeaderboardType.values())
-                .map(type -> ComponentTooltipSuggestion.suggestion(type.getId(), Component.text(type.getDisplayName(), NamedTextColor.YELLOW)))
+                .map(type -> {
+                    Component label;
+                    synchronized (messenger) {
+                        label = messenger.disablePrefixForNextParse().parseComponent(type.getDisplayNameKey(), Locale.US, ComponentType.CHAT);
+                    }
+                    if (label == null) {
+                        label = Component.text(type.getId());
+                    }
+                    return ComponentTooltipSuggestion.suggestion(type.getId(), label.colorIfAbsent(NamedTextColor.YELLOW));
+                })
                 .collect(Collectors.toList()));
     }
 }

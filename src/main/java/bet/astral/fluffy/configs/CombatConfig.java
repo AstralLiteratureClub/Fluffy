@@ -3,6 +3,15 @@ package bet.astral.fluffy.configs;
 import bet.astral.aura.api.color.VanillaGlowColor;
 import bet.astral.fluffy.FluffyCombat;
 import bet.astral.fluffy.api.combat.tag.CombatTag;
+import bet.astral.fluffy.api.setting.Setting;
+import bet.astral.fluffy.api.setting.actionbar.ActionBarBarMode;
+import bet.astral.fluffy.api.setting.actionbar.ActionBarMode;
+import bet.astral.fluffy.api.setting.actionbar.HealthDesign;
+import bet.astral.fluffy.api.setting.actionbar.TimerDesign;
+import bet.astral.fluffy.api.setting.bossbar.BossBarColorSetting;
+import bet.astral.fluffy.api.setting.bossbar.BossBarMode;
+import bet.astral.fluffy.api.setting.bossbar.BossBarOverlaySetting;
+import bet.astral.fluffy.api.setting.bossbar.BossBarProgressMode;
 import lombok.Getter;
 import lombok.Setter;
 import net.kyori.adventure.util.TriState;
@@ -107,6 +116,35 @@ public class CombatConfig {
 	private int temporaryBlockTicks;
 
 	private boolean isBedrockGeyserFixEnabled;
+
+	private int combatDisplayUpdateIntervalTicks = 2;
+	private int combatDisplaySwitchIntervalTicks = 60;
+
+	private boolean isActionBarEnabled = true;
+	private boolean isActionBarCustomizationAllowed = true;
+	private boolean isActionBarVisualBarEnabled = false;
+	private int actionBarVisualBarSegments = 10;
+	private String actionBarVisualBarFilledChar = "|";
+	private String actionBarVisualBarEmptyChar = "|";
+	private String actionBarVisualBarPrefix = "[";
+	private String actionBarVisualBarSuffix = "]";
+	private boolean actionBarDefaultEnabled = true;
+	private ActionBarMode actionBarDefaultMode = ActionBarMode.BOTH;
+	private ActionBarBarMode actionBarDefaultBarMode = ActionBarBarMode.NONE;
+	private HealthDesign actionBarDefaultHealthDesign = HealthDesign.ROUNDED;
+	private TimerDesign actionBarDefaultTimerDesign = TimerDesign.SECONDS_ROUNDED;
+
+	private boolean isBossBarEnabled = true;
+	private boolean isBossBarCustomizationAllowed = true;
+	private int bossBarMaxBars = 5;
+	private boolean bossBarDefaultEnabled = true;
+	private int bossBarDefaultMaxBars = 3;
+	private BossBarMode bossBarDefaultMode = BossBarMode.BOTH;
+	private BossBarProgressMode bossBarDefaultProgressMode = BossBarProgressMode.TIMER;
+	private BossBarColorSetting bossBarDefaultColor = BossBarColorSetting.RED;
+	private BossBarOverlaySetting bossBarDefaultOverlay = BossBarOverlaySetting.PROGRESS;
+	private HealthDesign bossBarDefaultHealthDesign = HealthDesign.ROUNDED;
+	private TimerDesign bossBarDefaultTimerDesign = TimerDesign.SECONDS_ROUNDED;
 
 	public CombatConfig(FluffyCombat fluffy){
 		this.fluffy = fluffy;
@@ -221,11 +259,64 @@ public class CombatConfig {
 		isNewPlayerDamageProtection = configuration.getBoolean("new-player.damage-protection.enabled", configuration.getBoolean("new-getPlayer.damage-protection.enabled", false));
 		newPlayerDamageProtectionTicks = configuration.getInt("new-player.damage-protection.time", configuration.getInt("new-getPlayer.damage-protection.time", secondsToTicks(300)));
 
+		combatDisplayUpdateIntervalTicks = Math.max(1, configuration.getInt("combat-display.update-interval-ticks", 2));
+		combatDisplaySwitchIntervalTicks = Math.max(1, configuration.getInt("combat-display.switch-interval-ticks", 60));
 
-//		statisticDatabaseType = EnumUtils.getEnumIgnoreCase(AbstractDatabase.DBType.class, "database.statistic.type");
-//		if (statisticDatabaseType == null){
-//			throw new RuntimeException("Couldn't find a correct database type for database database.statistic.type");
-//		}
+		isActionBarEnabled = configuration.getBoolean("combat-display.action-bar.enabled", true);
+		isActionBarCustomizationAllowed = configuration.getBoolean("combat-display.action-bar.allow-player-customization", true);
+		isActionBarVisualBarEnabled = configuration.getBoolean("combat-display.action-bar.visual-bar.enabled", false);
+		actionBarVisualBarSegments = Math.max(1, configuration.getInt("combat-display.action-bar.visual-bar.segments", 10));
+		actionBarVisualBarFilledChar = configuration.getString("combat-display.action-bar.visual-bar.filled-char", "|");
+		actionBarVisualBarEmptyChar = configuration.getString("combat-display.action-bar.visual-bar.empty-char", "|");
+		actionBarVisualBarPrefix = configuration.getString("combat-display.action-bar.visual-bar.prefix", "[");
+		actionBarVisualBarSuffix = configuration.getString("combat-display.action-bar.visual-bar.suffix", "]");
+		actionBarDefaultEnabled = configuration.getBoolean("combat-display.action-bar.defaults.enabled", true);
+		actionBarDefaultMode = EnumUtils.getEnumIgnoreCase(ActionBarMode.class, configuration.getString("combat-display.action-bar.defaults.mode"), ActionBarMode.BOTH);
+		actionBarDefaultBarMode = EnumUtils.getEnumIgnoreCase(ActionBarBarMode.class, configuration.getString("combat-display.action-bar.defaults.bar-mode"), ActionBarBarMode.NONE);
+		actionBarDefaultHealthDesign = EnumUtils.getEnumIgnoreCase(HealthDesign.class, configuration.getString("combat-display.action-bar.defaults.health-design"), HealthDesign.ROUNDED);
+		actionBarDefaultTimerDesign = EnumUtils.getEnumIgnoreCase(TimerDesign.class, configuration.getString("combat-display.action-bar.defaults.timer-design"), TimerDesign.SECONDS_ROUNDED);
+
+		isBossBarEnabled = configuration.getBoolean("combat-display.boss-bar.enabled", true);
+		isBossBarCustomizationAllowed = configuration.getBoolean("combat-display.boss-bar.allow-player-customization", true);
+		bossBarMaxBars = Math.max(1, configuration.getInt("combat-display.boss-bar.max-bars", 5));
+		bossBarDefaultEnabled = configuration.getBoolean("combat-display.boss-bar.defaults.enabled", true);
+		bossBarDefaultMaxBars = Math.max(1, Math.min(bossBarMaxBars, configuration.getInt("combat-display.boss-bar.defaults.max-bars", 3)));
+		bossBarDefaultMode = EnumUtils.getEnumIgnoreCase(BossBarMode.class, configuration.getString("combat-display.boss-bar.defaults.mode"), BossBarMode.BOTH);
+		bossBarDefaultProgressMode = EnumUtils.getEnumIgnoreCase(BossBarProgressMode.class, configuration.getString("combat-display.boss-bar.defaults.progress"), BossBarProgressMode.TIMER);
+		bossBarDefaultColor = EnumUtils.getEnumIgnoreCase(BossBarColorSetting.class, configuration.getString("combat-display.boss-bar.defaults.color"), BossBarColorSetting.RED);
+		bossBarDefaultOverlay = EnumUtils.getEnumIgnoreCase(BossBarOverlaySetting.class, configuration.getString("combat-display.boss-bar.defaults.overlay"), BossBarOverlaySetting.PROGRESS);
+		bossBarDefaultHealthDesign = EnumUtils.getEnumIgnoreCase(HealthDesign.class, configuration.getString("combat-display.boss-bar.defaults.health-design"), HealthDesign.ROUNDED);
+		bossBarDefaultTimerDesign = EnumUtils.getEnumIgnoreCase(TimerDesign.class, configuration.getString("combat-display.boss-bar.defaults.timer-design"), TimerDesign.SECONDS_ROUNDED);
+
+		syncSettingDefaults();
+	}
+
+	public void syncSettingDefaults() {
+		combatDisplayUpdateIntervalTicks = Math.max(1, combatDisplayUpdateIntervalTicks);
+		combatDisplaySwitchIntervalTicks = Math.max(1, combatDisplaySwitchIntervalTicks);
+		actionBarVisualBarSegments = Math.max(1, actionBarVisualBarSegments);
+		bossBarMaxBars = Math.max(1, bossBarMaxBars);
+		bossBarDefaultMaxBars = Math.max(1, Math.min(bossBarMaxBars, bossBarDefaultMaxBars));
+
+		Setting.ACTION_BAR_ENABLED.setValue(actionBarDefaultEnabled);
+		if (actionBarDefaultMode != null) Setting.ACTION_BAR_MODE.setValue(actionBarDefaultMode);
+		if (actionBarDefaultBarMode != null) Setting.ACTION_BAR_BAR_MODE.setValue(actionBarDefaultBarMode);
+		if (actionBarDefaultHealthDesign != null) Setting.ACTION_BAR_HEALTH_DESIGN.setValue(actionBarDefaultHealthDesign);
+		if (actionBarDefaultTimerDesign != null) Setting.ACTION_BAR_TIMER_DESIGN.setValue(actionBarDefaultTimerDesign);
+
+		Setting.BOSS_BAR_ENABLED.setValue(bossBarDefaultEnabled);
+		Setting.BOSS_BAR_MAX_BARS.setMaxValue(bossBarMaxBars);
+		Setting.BOSS_BAR_MAX_BARS.setValue(bossBarDefaultMaxBars);
+		if (bossBarDefaultMode != null) Setting.BOSS_BAR_MODE.setValue(bossBarDefaultMode);
+		if (bossBarDefaultProgressMode != null) Setting.BOSS_BAR_PROGRESS_MODE.setValue(bossBarDefaultProgressMode);
+		if (bossBarDefaultColor != null) Setting.BOSS_BAR_COLOR.setValue(bossBarDefaultColor);
+		if (bossBarDefaultOverlay != null) Setting.BOSS_BAR_OVERLAY.setValue(bossBarDefaultOverlay);
+		if (bossBarDefaultHealthDesign != null) Setting.BOSS_BAR_HEALTH_DESIGN.setValue(bossBarDefaultHealthDesign);
+		if (bossBarDefaultTimerDesign != null) Setting.BOSS_BAR_TIMER_DESIGN.setValue(bossBarDefaultTimerDesign);
+
+		if (fluffy != null && fluffy.getCombatDisplayManager() != null) {
+			fluffy.getCombatDisplayManager().onConfigReload();
+		}
 	}
 
 	public FluffyCombat fluffy() {
@@ -290,6 +381,32 @@ public class CombatConfig {
 		FIELD_TO_YAML_PATH.put("isNewPlayerDamageProtection", "new-player.damage-protection.enabled");
 		FIELD_TO_YAML_PATH.put("newPlayerDamageProtectionTicks", "new-player.damage-protection.time");
 		FIELD_TO_YAML_PATH.put("isBedrockGeyserFixEnabled", "bedrock.falling-void-bug-fix.enabled");
+		FIELD_TO_YAML_PATH.put("combatDisplayUpdateIntervalTicks", "combat-display.update-interval-ticks");
+		FIELD_TO_YAML_PATH.put("combatDisplaySwitchIntervalTicks", "combat-display.switch-interval-ticks");
+		FIELD_TO_YAML_PATH.put("isActionBarEnabled", "combat-display.action-bar.enabled");
+		FIELD_TO_YAML_PATH.put("isActionBarCustomizationAllowed", "combat-display.action-bar.allow-player-customization");
+		FIELD_TO_YAML_PATH.put("isActionBarVisualBarEnabled", "combat-display.action-bar.visual-bar.enabled");
+		FIELD_TO_YAML_PATH.put("actionBarVisualBarSegments", "combat-display.action-bar.visual-bar.segments");
+		FIELD_TO_YAML_PATH.put("actionBarVisualBarFilledChar", "combat-display.action-bar.visual-bar.filled-char");
+		FIELD_TO_YAML_PATH.put("actionBarVisualBarEmptyChar", "combat-display.action-bar.visual-bar.empty-char");
+		FIELD_TO_YAML_PATH.put("actionBarVisualBarPrefix", "combat-display.action-bar.visual-bar.prefix");
+		FIELD_TO_YAML_PATH.put("actionBarVisualBarSuffix", "combat-display.action-bar.visual-bar.suffix");
+		FIELD_TO_YAML_PATH.put("actionBarDefaultEnabled", "combat-display.action-bar.defaults.enabled");
+		FIELD_TO_YAML_PATH.put("actionBarDefaultMode", "combat-display.action-bar.defaults.mode");
+		FIELD_TO_YAML_PATH.put("actionBarDefaultBarMode", "combat-display.action-bar.defaults.bar-mode");
+		FIELD_TO_YAML_PATH.put("actionBarDefaultHealthDesign", "combat-display.action-bar.defaults.health-design");
+		FIELD_TO_YAML_PATH.put("actionBarDefaultTimerDesign", "combat-display.action-bar.defaults.timer-design");
+		FIELD_TO_YAML_PATH.put("isBossBarEnabled", "combat-display.boss-bar.enabled");
+		FIELD_TO_YAML_PATH.put("isBossBarCustomizationAllowed", "combat-display.boss-bar.allow-player-customization");
+		FIELD_TO_YAML_PATH.put("bossBarMaxBars", "combat-display.boss-bar.max-bars");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultEnabled", "combat-display.boss-bar.defaults.enabled");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultMaxBars", "combat-display.boss-bar.defaults.max-bars");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultMode", "combat-display.boss-bar.defaults.mode");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultProgressMode", "combat-display.boss-bar.defaults.progress");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultColor", "combat-display.boss-bar.defaults.color");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultOverlay", "combat-display.boss-bar.defaults.overlay");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultHealthDesign", "combat-display.boss-bar.defaults.health-design");
+		FIELD_TO_YAML_PATH.put("bossBarDefaultTimerDesign", "combat-display.boss-bar.defaults.timer-design");
 	}
 
 	public void setTicks(int ticks) {
@@ -331,6 +448,7 @@ public class CombatConfig {
 			CombatTag.ticks = t;
 		}
 
+		syncSettingDefaults();
 		saveFieldToConfig(fieldName, nextVal);
 		return nextVal;
 	}
@@ -365,6 +483,7 @@ public class CombatConfig {
 		if (fieldName.equals("ticks") && parsedVal instanceof Integer t) {
 			CombatTag.ticks = t;
 		}
+		syncSettingDefaults();
 		saveFieldToConfig(fieldName, parsedVal);
 		return parsedVal;
 	}

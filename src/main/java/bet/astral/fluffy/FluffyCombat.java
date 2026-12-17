@@ -9,6 +9,7 @@ import bet.astral.fluffy.cosmetics.manager.EffectManager;
 import bet.astral.fluffy.cosmetics.parser.EffectParser;
 import bet.astral.fluffy.database.ICombatLogDatabase;
 import bet.astral.fluffy.database.SQLiteCombatLogDatabase;
+import bet.astral.fluffy.database.SettingsDatabase;
 import bet.astral.fluffy.database.StatisticsDatabase;
 import bet.astral.fluffy.listeners.IgnoreRegistration;
 import bet.astral.fluffy.listeners.damage.block.LiquidOwnerListener;
@@ -19,6 +20,7 @@ import bet.astral.fluffy.listeners.damage.detection.block.AnchorDetection;
 import bet.astral.fluffy.listeners.damage.detection.block.BedDetection;
 import bet.astral.fluffy.listeners.damage.detection.block.FireDetection;
 import bet.astral.fluffy.listeners.damage.detection.entity.CrystalDetection;
+import bet.astral.fluffy.listeners.movement.ElytraListener;
 import bet.astral.fluffy.manager.*;
 import bet.astral.fluffy.messenger.DeathTranslations;
 import bet.astral.fluffy.messenger.FluffyMessenger;
@@ -84,6 +86,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     public static boolean debug = false;
     private FluffyMessenger messenger;
     private CombatManager combatManager;
+    private CombatDisplayManager combatDisplayManager;
     private UserManager userManager;
     private BlockUserManager blockUserManager;
     private final HookManager hookManager = new HookManager(this);
@@ -107,6 +110,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
     private FileConfiguration configuration;
     private BootstrapHandler handler;
     private StatisticsDatabase statisticsDatabase;
+    private SettingsDatabase settingsDatabase;
     private ICombatLogDatabase combatLogDatabase;
     private EffectManager deathEffectManager = new EffectManager(this, "death-effects.json", Translations.DEATH_EFFECT_CHOSEN, Translations.DEATH_EFFECT_MENU_TITLE, Translations.DEATH_EFFECT_MENU_CLOSE, Translations.DEATH_EFFECT_MENU_RETURN);
     private EffectManager hitEffectManager = new EffectManager(this, "hit-effects.json", Translations.HIT_EFFECT_CHOSEN, Translations.HIT_EFFECT_MENU_TITLE, Translations.HIT_EFFECT_MENU_CLOSE, Translations.HIT_EFFECT_MENU_RETURN);
@@ -145,8 +149,10 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         debug = getConfig().getBoolean("debug");
         combatLogDatabase = new SQLiteCombatLogDatabase(this);
         statisticsDatabase = new StatisticsDatabase(this);
+        settingsDatabase = new SettingsDatabase(this);
         combatLogDatabase.onEnable();
         statisticsDatabase.onEnable();
+        settingsDatabase.onEnable();
 
         statisticManager = new StatisticManager(this);
         statisticManager.onEnable();
@@ -155,11 +161,13 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         leaderboardManager.onEnable();
 
         combatManager = new CombatManager(this);
+        combatDisplayManager = new CombatDisplayManager(this);
         userManager = new UserManager(this);
         blockUserManager = new BlockUserManager(this);
         cooldownManager = new CooldownManager(this);
         combatLogManager = new CombatLogManager();
         combatManager.onEnable();
+        combatDisplayManager.onEnable();
         userManager.onEnable();
         getComponentLogger().info("Starting hook manager...");
         hookManager.onEnable();
@@ -173,6 +181,7 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         registerListeners(this);
         registerListeners(cooldownManager);
         registerListeners(statisticManager);
+        registerListeners(combatDisplayManager);
 		/*
 		registerListeners(new LiquidOwnerListener(this));
 		registerListeners(new BeginCombatListener(this));
@@ -243,10 +252,17 @@ public class FluffyCombat extends JavaPlugin implements Listener {
         emergencyStop = true;
         isStopping = true;
 
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            ElytraListener.restorePlayerElytras(player);
+        }
+
         disableManagers();
 
         if (statisticsDatabase != null) {
             statisticsDatabase.onDisable();
+        }
+        if (settingsDatabase != null) {
+            settingsDatabase.onDisable();
         }
         if (combatLogDatabase != null) {
             combatLogDatabase.onDisable();

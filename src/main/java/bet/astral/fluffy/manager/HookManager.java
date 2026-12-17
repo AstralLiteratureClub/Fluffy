@@ -68,26 +68,26 @@ public class HookManager implements Manager {
 	private void hookPlaceholderAPI() {
 		try {
 			Class.forName("me.clip.placeholderapi.PlaceholderAPI");
-			hook("placeholderapi", PlaceholderAPIPlugin.class, PlaceholderAPIHook.class);
+			hook("PlaceholderAPI", PlaceholderAPIPlugin.class, PlaceholderAPIHook.class);
 		} catch (ClassNotFoundException ignore) {}
 	}
 	private void hookWorldGuard() {
 		try {
 			Class.forName("com.sk89q.worldguard.WorldGuard");
-			hook("worldguard", WorldGuardPlugin.class, WorldGuardHook.class);
+			hook("WorldGuard", WorldGuardPlugin.class, WorldGuardHook.class);
 		} catch (ClassNotFoundException ignore) {}
 	}
 	private void hookSentinel() {
 		try {
 			Class.forName("org.mcmonkey.sentinel.SentinelPlugin");
-			hook("sentinel", SentinelPlugin.class, SentinelHook.class);
+			hook("Sentinel", SentinelPlugin.class, SentinelHook.class);
 		} catch (ClassNotFoundException ignore) {}
 	}
 
 	private void hookCitizens() {
 		try {
 			Class.forName("net.citizensnpcs.api.npc.NPC");
-			hook("citizens", Citizens.class, CitizensHook.class);
+			hook("Citizens", Citizens.class, CitizensHook.class);
 		} catch (ClassNotFoundException ignore) {}
 	}
 
@@ -124,7 +124,7 @@ public class HookManager implements Manager {
 					fluffyCombat.getComponentLogger().warn("Set hook state of {} to false", name);
                 } else {
                     state = HookState.UNKNOWN_PLUGIN_NOT_ENABLED;
-					fluffyCombat.getComponentLogger().info("Couldn't find hook plugin for name {}", name);
+					fluffyCombat.getComponentLogger().info("Hook plugin {} is loaded but not enabled yet", name);
                 }
             } else {
                 if (getFluffyCombat().getConfig().getBoolean(configKey, false)){

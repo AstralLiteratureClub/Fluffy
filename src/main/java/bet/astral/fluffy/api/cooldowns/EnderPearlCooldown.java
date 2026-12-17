@@ -13,8 +13,5 @@ public class EnderPearlCooldown extends Cooldown {
 	@Override
 	public void handleCooldown(Player player) {
 		super.handleCooldown(player);
-		player.getScheduler().runDelayed(fluffy(), task -> {
-			player.setCooldown(Material.ENDER_PEARL, ticks());
-		}, null, 3L);
 	}
 }

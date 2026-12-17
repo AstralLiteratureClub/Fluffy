@@ -151,6 +151,11 @@ public class LeaderboardManager implements Manager, Listener {
                     Translations.LEADERBOARD_FORMAT_HOLOGRAM_ENTRY :
                     Translations.LEADERBOARD_FORMAT_CHAT_ENTRY;
 
+            Component typeName = messenger.disablePrefixForNextParse().parseComponent(type.getDisplayNameKey(), Locale.US, ComponentType.CHAT);
+            if (typeName == null) {
+                typeName = Component.text(type.getId());
+            }
+
             Component entriesComponent;
             if (entries == null || entries.isEmpty()) {
                 entriesComponent = messenger.disablePrefixForNextParse().parseComponent(Translations.LEADERBOARD_FORMAT_EMPTY, Locale.US, ComponentType.CHAT);
@@ -162,7 +167,7 @@ public class LeaderboardManager implements Manager, Listener {
                             Placeholder.of("rank", String.valueOf(entry.rank())),
                             Placeholder.of("name", entry.name()),
                             Placeholder.of("score", String.valueOf(entry.score())),
-                            Placeholder.of("type", type.getDisplayName())
+                            Placeholder.of("type", typeName)
                     );
                     if (i > 0) {
                         combined = combined.appendNewline();
@@ -173,7 +178,7 @@ public class LeaderboardManager implements Manager, Listener {
             }
 
             PlaceholderList placeholders = new PlaceholderList();
-            placeholders.add(Placeholder.of("type", type.getDisplayName()));
+            placeholders.add(Placeholder.of("type", typeName));
             placeholders.add(Placeholder.of("entries", entriesComponent));
             placeholders.add(Placeholder.of("leaderboard_entries", entriesComponent));
 

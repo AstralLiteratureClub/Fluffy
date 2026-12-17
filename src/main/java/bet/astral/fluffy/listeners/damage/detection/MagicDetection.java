@@ -22,8 +22,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionType;
 import org.bukkit.projectiles.BlockProjectileSource;
 import org.bukkit.projectiles.ProjectileSource;
 import org.jetbrains.annotations.NotNull;
@@ -142,12 +144,18 @@ public class MagicDetection implements Listener {
 	}
 
 	private static List<PotionEffectType> effects(ThrownPotion potion) {
-		return combine(potion.getPotionMeta().getBasePotionType().getPotionEffects(),
-				potion.getPotionMeta().getCustomEffects());
+		PotionMeta meta = potion.getPotionMeta();
+		if (meta == null) {
+			return List.of();
+		}
+		PotionType baseType = meta.getBasePotionType();
+		return combine(baseType != null ? baseType.getPotionEffects() : List.of(),
+				meta.getCustomEffects());
 	}
 
 	private static List<PotionEffectType> effects(AreaEffectCloud potion) {
-		return combine(potion.getBasePotionType().getPotionEffects(),
+		PotionType baseType = potion.getBasePotionType();
+		return combine(baseType != null ? baseType.getPotionEffects() : List.of(),
 				potion.getCustomEffects());
 	}
 

@@ -235,55 +235,32 @@ public final class CombatManager implements Manager {
                         ended.add(value.getFirst());
                     });
 
-                    latest.forEach((key, tag) -> {
-                        if (tag == null) return;
-                        if (tag.getAttacker() instanceof BlockCombatUser blockCombatUser) {
-                            OfflinePlayer victimOP = tag.getVictim().getPlayer();
-                            if (victimOP != null && victimOP.isOnline()) {
-                                Player victim = victimOP.getPlayer();
-                                if (victim != null) {
-                                    makeGlow(main, victim, victim, tag);
-                                }
-                            }
-                        } else {
-                            OfflinePlayer victimOP = tag.getVictim().getPlayer();
-                            OfflinePlayer attackerOP = tag.getAttacker().getPlayer();
-                            if (victimOP != null && attackerOP != null) {
-                                Player victimP = victimOP.getPlayer();
-                                Player attackerP = attackerOP.getPlayer();
-                                if (config.isCombatGlow() && config.isCombatGlowLatest()
-                                        && victimP != null && attackerP != null) {
-                                    makeGlow(main, victimP, attackerOP, tag);
-                                    if (!victimOP.equals(attackerOP)) {
-                                        makeGlow(main, attackerP, victimOP, tag);
-                                    }
-                                }
-
-                                if (victimP != null && config.isCombatGlow()
-                                        && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
-                                    List<CombatTag> tags = getTags(victimOP);
-                                    for (CombatTag cTag : tags) {
-                                        makeGlow(main, victimP, attackerOP, cTag);
-                                    }
-                                }
-
-                                if (attackerP != null && config.isCombatGlow()
-                                        && (config.isCombatGlowAllTagged() || config.isCombatGlowCombatLogRejoin())) {
-                                    List<CombatTag> tags = getTags(attackerOP);
-                                    for (CombatTag cTag : tags) {
-                                        makeGlow(main, attackerP, victimOP, cTag);
-                                    }
-                                }
-                            }
-                        }
-                    });
-
                     CombatManager.this.latest = latest;
+
+                    latest.forEach((viewerId, latestTag) -> {
+                        if (latestTag == null) return;
+                        Player viewer = Bukkit.getPlayer(viewerId);
+                        if (viewer == null || !viewer.isOnline()) return;
+                        refreshGlow(viewer);
+                    });
                 } catch (Exception e) {
                     getMain().getComponentLogger().error("Error accorded while running combat timer!", e);
                 }
             }
         }, 20, TICK_TIMER);
+    }
+
+    public void refreshGlow(@NotNull Player viewer) {
+        if (!viewer.isOnline()) {
+            return;
+        }
+        List<CombatTag> viewerTags = getTags(viewer);
+        for (CombatTag cTag : viewerTags) {
+            if (cTag == null) {
+                continue;
+            }
+            makeGlow(main, viewer, null, cTag);
+        }
     }
 
     private void handleHookTag(CombatUser user, CombatUser secondUser) {
@@ -303,68 +280,83 @@ public final class CombatManager implements Manager {
         }
     }
 
-    public static void makeGlow(@NotNull FluffyCombat fluffy, @NotNull Player whoSees, @NotNull OfflinePlayer ignore, @NotNull CombatTag tag) {
+    public static void makeGlow(@NotNull FluffyCombat fluffy, @NotNull Player whoSees, @Nullable OfflinePlayer ignore, @NotNull CombatTag tag) {
         CombatConfig combatConfig = fluffy.getCombatConfig();
-        if (!combatConfig.isCombatGlow()) {
+        if (combatConfig == null || !whoSees.isOnline()) {
             return;
         }
 
         final boolean isLatest = fluffy.getCombatManager().isLatest(whoSees, tag);
         final boolean isVictim = tag.getVictim().getUniqueId().equals(whoSees.getUniqueId());
-        final CombatUser attacker = isVictim ? tag.getAttacker() : tag.getVictim();
-        final CombatUser victim = isVictim ? tag.getVictim() : tag.getAttacker();
-        if (attacker.getUniqueId().equals(ignore.getUniqueId()) && !FluffyCombat.debug) {
+        final CombatUser targetUser = isVictim ? tag.getAttacker() : tag.getVictim();
+        final CombatUser tagViewerUser = isVictim ? tag.getVictim() : tag.getAttacker();
+        final CombatUser liveViewer = fluffy.getUserManager() != null ? fluffy.getUserManager().getUser(whoSees) : null;
+        final CombatUser viewerUser = liveViewer != null ? liveViewer : tagViewerUser;
+
+        if (targetUser == null || viewerUser == null) {
+            return;
+        }
+        if (targetUser.getUniqueId().equals(whoSees.getUniqueId()) && !FluffyCombat.debug) {
+            return;
+        }
+        if (ignore != null && targetUser.getUniqueId().equals(ignore.getUniqueId()) && !FluffyCombat.debug) {
             return;
         }
 
-        boolean enabled = false;
-
         if (tag instanceof BlockCombatTag) {
-            Block block = ((BlockCombatUser) tag.getAttacker()).getBlock();
-            VanillaGlowColor shineColor = victim.getTaggedGlowColor().orElse(combatConfig.getCombatGlowAllTagged());
-            if (isLatest && combatConfig.isCombatGlowLatest()) {
-                shineColor = victim.getLatestGlowColor().orElse(combatConfig.getCombatGlowLatest());
-            }
+            // TODO update aura to allow glowing blocks
+            return;
+        }
 
+        Player targetOnline = Bukkit.getPlayer(targetUser.getUniqueId());
+        if (targetOnline == null || !targetOnline.isOnline()) {
+            return;
+        }
 
-//            Aura.get().setGlowing(whoSees, block, shineColor);
-			/*
-			try {
-				shine.setGlowing(whoSees, block, shineColor);
-			} catch (ReflectiveOperationException e) {
-				throw new RuntimeException(e);
-			}
+        if (!combatConfig.isCombatGlow()) {
+            removeGlow(fluffy, whoSees, targetOnline);
+            return;
+        }
 
-			 */
+        VanillaGlowColor color = null;
+        boolean enabled = false;
+        boolean isRejoin = targetUser.getRejoinTimer() > 0;
+
+        if (isRejoin && combatConfig.isCombatGlowCombatLogRejoin()) {
+            color = viewerUser.getRejoinedGlowColor().orElse(combatConfig.getCombatGlowTagRejoin());
+            enabled = viewerUser.isShowGlowingTagReLogged();
+        } else if (isLatest && combatConfig.isCombatGlowLatest()) {
+            color = viewerUser.getLatestGlowColor().orElse(combatConfig.getCombatGlowLatest());
+            enabled = viewerUser.isShowGlowingLatest();
+        }
+
+        if (!enabled && combatConfig.isCombatGlowAllTagged()) {
+            color = viewerUser.getTaggedGlowColor().orElse(combatConfig.getCombatGlowAllTagged());
+            enabled = viewerUser.isShowGlowingTagged();
+        }
+
+        Aura aura = Aura.get();
+        if (aura == null) {
+            return;
+        }
+
+        if (enabled && color != null) {
+            aura.setGlowing(whoSees, targetOnline, color);
         } else {
-            OfflinePlayer attackerPlayer = attacker.getPlayer();
-            if (attackerPlayer instanceof Player attackerOnline) {
-                VanillaGlowColor color = null;
-                boolean isRejoin = attacker.getRejoinTimer() > 0;
-                if (isRejoin && combatConfig.isCombatGlowCombatLogRejoin()) {
-                    color = victim.getRejoinedGlowColor().orElse(combatConfig.getCombatGlowTagRejoin());
-                    enabled = victim.isShowGlowingTagReLogged();
-                } else if (isLatest && combatConfig.isCombatGlowLatest()) {
-                    color = victim.getLatestGlowColor().orElse(combatConfig.getCombatGlowLatest());
-                    enabled = victim.isShowGlowingLatest();
-                }
-
-                if (!enabled) {
-                    color = victim.getTaggedGlowColor().orElse(combatConfig.getCombatGlowAllTagged());
-                    enabled = victim.isShowGlowingTagged();
-                }
-
-                if (enabled && color != null) {
-                    Aura.get().setGlowing(whoSees, attackerOnline, color);
-                } else {
-                    Aura.get().unsetGlowing(whoSees, attackerOnline);
-                }
-            }
+            removeGlow(fluffy, whoSees, targetOnline);
         }
     }
 
     public static void removeGlow(@NotNull FluffyCombat fluffyCombat, Player whoSees, Entity entity) {
-        Aura.get().unsetGlowing(whoSees, entity);
+        Aura aura = Aura.get();
+        if (aura == null || whoSees == null || !whoSees.isOnline() || entity == null) {
+            return;
+        }
+        // Aura 1.2.5 sends unsetGlowPacket before calling disableGlow(), so its Netty handler
+        // can re-apply the glowing bit on the first call. Calling twice ensures the second packet
+        // is sent after private glow state is cleared.
+        aura.unsetGlowing(whoSees, entity);
+        aura.unsetGlowing(whoSees, entity);
     }
 
     public static void removeGlow(@NotNull FluffyCombat fluffyCombat, Player whoSees, Block block) {
@@ -516,6 +508,10 @@ public final class CombatManager implements Manager {
 
             updateLatest(playerVictim, tag);
             updateLatest(playerAttacker, tag);
+            refreshGlow(playerVictim);
+            if (playerAttacker instanceof Player attackerOnline && !attackerOnline.equals(playerVictim)) {
+                refreshGlow(attackerOnline);
+            }
             return tag;
         } catch (InstantiationException | InvocationTargetException | IllegalAccessException e) {
             throw new RuntimeException(e);

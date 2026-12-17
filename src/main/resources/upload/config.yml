@@ -25,10 +25,62 @@ flight:
   # 100 = 5 seconds
   allow-flight-time: 200
 
+combat-display:
+  # How often (in ticks) to refresh the combat action bar and boss bar (20 ticks = 1 second)
+  update-interval-ticks: 1
+  # How often (in ticks) SWITCH_HEALTH_TIMER switches between health and timer (60 ticks = 3 seconds)
+  switch-interval-ticks: 60
+  action-bar:
+    # Master switch for the combat action bar feature
+    enabled: true
+    # Allow players to customize their own action bar via /combat-settings or /fluffy settings
+    allow-player-customization: true
+    # Optional visual progress bar appended to the action bar (disabled by default)
+    visual-bar:
+      enabled: false
+      segments: 10
+      filled-char: "|"
+      empty-char: "|"
+      prefix: "["
+      suffix: "]"
+    defaults:
+      enabled: true
+      # TIMER, HEALTH, BOTH, SWITCH_HEALTH_TIMER
+      mode: BOTH
+      # NONE, TIMER, HEALTH, SWITCH_HEALTH_TIMER (only used when visual-bar.enabled is true)
+      bar-mode: NONE
+      # PRECISE, ROUNDED, INTEGER
+      health-design: ROUNDED
+      # MINUTES_AND_SECONDS_ROUNDED_DECIMAL, MINUTES_AND_SECONDS_ROUNDED, MINUTES_AND_SECONDS_DECIMAL, MINUTES_AND_SECONDS, SECONDS_ROUNDED, SECONDS
+      timer-design: SECONDS_ROUNDED
+  boss-bar:
+    # Master switch for the combat boss bar feature
+    enabled: true
+    # Allow players to customize their own boss bar via /combat-settings or /fluffy settings
+    allow-player-customization: true
+    # Maximum number of simultaneous combat tag boss bars a player can display (1 = latest tag only)
+    max-bars: 5
+    defaults:
+      enabled: true
+      # Default number of simultaneous combat tag boss bars (1 = latest tag only, capped by boss-bar.max-bars)
+      max-bars: 3
+      # TIMER, HEALTH, BOTH, SWITCH_HEALTH_TIMER
+      mode: BOTH
+      # TIMER, HEALTH, SWITCH_HEALTH_TIMER, FULL
+      progress: TIMER
+      # RED, PINK, BLUE, GREEN, YELLOW, PURPLE, WHITE
+      color: RED
+      # PROGRESS, NOTCHED_6, NOTCHED_10, NOTCHED_12, NOTCHED_20
+      overlay: PROGRESS
+      # PRECISE, ROUNDED, INTEGER
+      health-design: ROUNDED
+      # MINUTES_AND_SECONDS_ROUNDED_DECIMAL, MINUTES_AND_SECONDS_ROUNDED, MINUTES_AND_SECONDS_DECIMAL, MINUTES_AND_SECONDS, SECONDS_ROUNDED, SECONDS
+      timer-design: SECONDS_ROUNDED
+
 combat-block-placement:
-  # How long temporary blocks placed in combat (in regions with flf-combat-block-placement: ALLOW_TEMPORARY)
+  # How long blocks placed in combat (in regions with flf-combat-block-placement: allow)
   # stay before disappearing. Can be overridden per region with the 'flf-combat-block-time' WorldGuard flag.
-  # TICKS; 1 second = 20 ticks (-1 = only disappear when combat ends)
+  # TICKS; 1 second = 20 ticks
   temporary-block-time: 200
 
 armor-change:
@@ -294,6 +346,8 @@ cooldowns:
   # True/False
   enabled: true
   reset-on-combat-end: true
+  # Minimum seconds between cooldown chat messages per item (prevents spam)
+  message-cooldown: 1.5
   # Bypass: fluffy.bypass.combat-cooldown.%material%
   cooldowns:
     - material: minecraft:ender_pearl

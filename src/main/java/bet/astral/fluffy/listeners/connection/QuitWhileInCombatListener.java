@@ -95,11 +95,18 @@ public class QuitWhileInCombatListener implements Listener {
 						}
 					}
 
-					if (fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()) {
+					if (fluffy.getCombatConfig().isCombatGlow()
+							&& fluffy.getCombatConfig().isCombatGlowCombatLogRejoin()
+							&& Aura.get() != null) {
+						VanillaGlowColor defaultRejoin = fluffy.getCombatConfig().getCombatGlowTagRejoin();
 						for (Player p : Bukkit.getOnlinePlayers()) {
+							if (p.equals(player) && !FluffyCombat.debug) {
+								continue;
+							}
 							CombatUser u = fluffy.getUserManager().getUser(p);
 							if (u != null && u.isShowGlowingTagReLogged()) {
-								Aura.get().setGlowing(p, player, u.getRejoinedGlowColor().orElse(VanillaGlowColor.WHITE));
+								VanillaGlowColor color = u.getRejoinedGlowColor().orElse(defaultRejoin != null ? defaultRejoin : VanillaGlowColor.BLUE);
+								Aura.get().setGlowing(p, player, color);
 							}
 						}
 					}

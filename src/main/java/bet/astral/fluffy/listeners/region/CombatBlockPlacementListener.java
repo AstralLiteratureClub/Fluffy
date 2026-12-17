@@ -1,8 +1,6 @@
 package bet.astral.fluffy.listeners.region;
 
 import bet.astral.fluffy.FluffyCombat;
-import bet.astral.fluffy.api.events.CombatTagEndEvent;
-import bet.astral.fluffy.api.events.player.PlayerCombatFullEndEvent;
 import bet.astral.fluffy.manager.RegionManager;
 import bet.astral.fluffy.manager.RegionManager.BlockPlacementRule;
 import org.bukkit.Location;
@@ -32,12 +30,11 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,21 +58,12 @@ public class CombatBlockPlacementListener implements Listener {
 
         RegionManager regionManager = fluffyCombat.getRegionManager();
         if (event instanceof BlockMultiPlaceEvent multiPlaceEvent) {
-            List<BlockState> states = multiPlaceEvent.getReplacedBlockStates();
-            boolean allOverrideAllowed = true;
-            for (BlockState state : states) {
-                Location loc = state.getLocation();
-                BlockPlacementRule rule = regionManager.getBlockPlacementRule(player, loc);
-                if (rule == BlockPlacementRule.DENY || !regionManager.canBuildWhileInCombat(player, loc)) {
-                    event.setCancelled(true);
+            for (BlockState state : multiPlaceEvent.getReplacedBlockStates()) {
+                if (regionManager.getBlockPlacementRule(player, state.getLocation()) != BlockPlacementRule.ALLOW) {
                     return;
                 }
-                if (rule != BlockPlacementRule.ALLOW && rule != BlockPlacementRule.ALLOW_TEMPORARY
-                        && regionManager.canBuild(player, loc)) {
-                    allOverrideAllowed = false;
-                }
             }
-            if (event.isCancelled() && allOverrideAllowed && event.canBuild()) {
+            if (event.isCancelled() && event.canBuild()) {
                 event.setBuild(true);
                 event.setCancelled(false);
             }
@@ -83,16 +71,11 @@ public class CombatBlockPlacementListener implements Listener {
         }
 
         Location location = event.getBlock().getLocation();
-        BlockPlacementRule rule = regionManager.getBlockPlacementRule(player, location);
-        if (rule == BlockPlacementRule.DENY || !regionManager.canBuildWhileInCombat(player, location)) {
-            event.setCancelled(true);
+        if (regionManager.getBlockPlacementRule(player, location) != BlockPlacementRule.ALLOW) {
             return;
         }
 
-        if (event.isCancelled() && event.canBuild()
-                && (rule == BlockPlacementRule.ALLOW
-                || rule == BlockPlacementRule.ALLOW_TEMPORARY
-                || (!regionManager.canBuild(player, location) && regionManager.canBuildWhileInCombat(player, location)))) {
+        if (event.isCancelled() && event.canBuild()) {
             event.setBuild(true);
             event.setCancelled(false);
         }
@@ -109,25 +92,89 @@ public class CombatBlockPlacementListener implements Listener {
         if (event instanceof BlockMultiPlaceEvent multiPlaceEvent) {
             for (BlockState replacedState : multiPlaceEvent.getReplacedBlockStates()) {
                 Location loc = replacedState.getLocation();
-                if (shouldTrackTemporary(regionManager, player, loc)) {
+                if (regionManager.getBlockPlacementRule(player, loc) == BlockPlacementRule.ALLOW) {
                     regionManager.markAsPlayerPlaced(player, loc, replacedState.getBlockData());
                 }
             }
             return;
         }
 
-        Location location = event.getBlock().getLocation();
-        if (shouldTrackTemporary(regionManager, player, location)) {
+        Block block = event.getBlock();
+        Location location = block.getLocation();
+        if (regionManager.getBlockPlacementRule(player, location) == BlockPlacementRule.ALLOW) {
             regionManager.markAsPlayerPlaced(player, location, event.getBlockReplacedState().getBlockData());
+
+            BlockData placedData = block.getBlockData();
+            if (placedData instanceof Bed bed) {
+                BlockFace otherFace = bed.getPart() == Bed.Part.FOOT ? bed.getFacing() : bed.getFacing().getOppositeFace();
+                Location otherLoc = block.getRelative(otherFace).getLocation();
+                regionManager.markAsPlayerPlaced(player, otherLoc, Material.AIR.createBlockData());
+            } else if (placedData instanceof Bisected bisected
+                    && !(placedData instanceof Stairs)
+                    && !(placedData instanceof TrapDoor)) {
+                BlockFace otherFace = bisected.getHalf() == Bisected.Half.BOTTOM ? BlockFace.UP : BlockFace.DOWN;
+                Location otherLoc = block.getRelative(otherFace).getLocation();
+                regionManager.markAsPlayerPlaced(player, otherLoc, Material.AIR.createBlockData());
+            }
         }
     }
 
-    private boolean shouldTrackTemporary(RegionManager regionManager, Player player, Location location) {
-        BlockPlacementRule rule = regionManager.getBlockPlacementRule(player, location);
-        if (rule != null) {
-            return rule == BlockPlacementRule.ALLOW_TEMPORARY;
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        if (!fluffyCombat.getCombatManager().hasTags(player)) {
+            return;
         }
-        return !regionManager.canBuild(player, location) && regionManager.canBuildWhileInCombat(player, location);
+
+        Location location = event.getBlock().getLocation();
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        if (regionManager.getBlockPlacementRule(player, location) != BlockPlacementRule.ALLOW) {
+            return;
+        }
+
+        if (event.isCancelled()) {
+            event.setCancelled(false);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBucketEmptyMonitor(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        if (!fluffyCombat.getCombatManager().hasTags(player)) {
+            return;
+        }
+
+        Block target = event.getBlock();
+        Location location = target.getLocation();
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        if (regionManager.getBlockPlacementRule(player, location) == BlockPlacementRule.ALLOW) {
+            regionManager.markAsPlayerPlaced(player, location, target.getBlockData());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        Player player = event.getPlayer();
+        if (!fluffyCombat.getCombatManager().hasTags(player)) {
+            return;
+        }
+
+        Location location = event.getBlock().getLocation();
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        if (!regionManager.isPlayerPlaced(location)
+                || regionManager.getBlockPlacementRule(player, location) != BlockPlacementRule.ALLOW) {
+            return;
+        }
+
+        if (event.isCancelled()) {
+            event.setCancelled(false);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBucketFillMonitor(PlayerBucketFillEvent event) {
+        Block target = event.getBlock();
+        fluffyCombat.getRegionManager().untrackPlacedBlock(target.getLocation(), true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -141,17 +188,13 @@ public class CombatBlockPlacementListener implements Listener {
         }
 
         Player player = event.getPlayer();
-        RegionManager regionManager = fluffyCombat.getRegionManager();
-        Location loc = clickedBlock.getLocation();
-        boolean inCombat = fluffyCombat.getCombatManager().hasTags(player);
-        if (!inCombat && !regionManager.isPlayerPlaced(loc)) {
+        if (!fluffyCombat.getCombatManager().hasTags(player)) {
             return;
         }
 
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        Location loc = clickedBlock.getLocation();
         if (!regionManager.canUseRespawnAnchorInCombat(player, loc)) {
-            if (inCombat) {
-                event.setCancelled(true);
-            }
             return;
         }
 
@@ -162,21 +205,49 @@ public class CombatBlockPlacementListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onRespawnAnchorExplodeAllow(BlockExplodeEvent event) {
-        if (event.getExplodedBlockState().getType() != Material.RESPAWN_ANCHOR) {
+    public void onBlockExplodeAllow(BlockExplodeEvent event) {
+        if (!event.isCancelled()) {
             return;
         }
 
         RegionManager regionManager = fluffyCombat.getRegionManager();
-        Location anchorLocation = event.getBlock().getLocation();
-        if (!regionManager.canUseRespawnAnchorInCombat(null, anchorLocation)) {
+        boolean isAllowedAnchor = event.getExplodedBlockState().getType() == Material.RESPAWN_ANCHOR
+                && regionManager.canUseRespawnAnchorInCombat(null, event.getBlock().getLocation());
+        boolean hasPlayerPlaced = false;
+        for (Block block : event.blockList()) {
+            if (regionManager.isPlayerPlaced(block.getLocation())) {
+                hasPlayerPlaced = true;
+                break;
+            }
+        }
+        if (!isAllowedAnchor && !hasPlayerPlaced) {
             return;
         }
 
-        if (event.isCancelled()) {
-            event.blockList().removeIf(block -> !regionManager.isPlayerPlaced(block.getLocation()));
-            event.setCancelled(false);
+        event.blockList().removeIf(block -> !regionManager.isPlayerPlaced(block.getLocation()));
+        event.setCancelled(false);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onEntityExplodeAllow(EntityExplodeEvent event) {
+        if (!event.isCancelled()) {
+            return;
         }
+
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        boolean hasPlayerPlaced = false;
+        for (Block block : event.blockList()) {
+            if (regionManager.isPlayerPlaced(block.getLocation())) {
+                hasPlayerPlaced = true;
+                break;
+            }
+        }
+        if (!hasPlayerPlaced) {
+            return;
+        }
+
+        event.blockList().removeIf(block -> !regionManager.isPlayerPlaced(block.getLocation()));
+        event.setCancelled(false);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -205,15 +276,15 @@ public class CombatBlockPlacementListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBlockBreak(BlockBreakEvent event) {
-        RegionManager regionManager = fluffyCombat.getRegionManager();
-        Location location = event.getBlock().getLocation();
-        if (!regionManager.isPlayerPlaced(location)) {
+        Player player = event.getPlayer();
+        if (!fluffyCombat.getCombatManager().hasTags(player)) {
             return;
         }
 
-        Player player = event.getPlayer();
-        if (fluffyCombat.getCombatManager().hasTags(player)
-                && regionManager.getBlockPlacementRule(player, location) == BlockPlacementRule.DENY) {
+        RegionManager regionManager = fluffyCombat.getRegionManager();
+        Location location = event.getBlock().getLocation();
+        if (!regionManager.isPlayerPlaced(location)
+                || regionManager.getBlockPlacementRule(player, location) != BlockPlacementRule.ALLOW) {
             return;
         }
 
@@ -310,9 +381,7 @@ public class CombatBlockPlacementListener implements Listener {
             if (info != null) {
                 long now = System.currentTimeMillis();
                 boolean expired = info.expiresAtMillis() > 0 && now >= info.expiresAtMillis();
-                boolean combatEnded = !fluffyCombat.getCombatManager().hasTags(info.ownerId());
-                if (expired || combatEnded
-                        || regionManager.getBlockPlacementRule(null, blockLocation) == BlockPlacementRule.DENY) {
+                if (expired) {
                     fallingBlock.setDropItem(false);
                     event.setCancelled(true);
                     return;
@@ -320,7 +389,7 @@ public class CombatBlockPlacementListener implements Listener {
 
                 int remainingTicks = info.expiresAtMillis() > 0
                         ? Math.max(1, (int) ((info.expiresAtMillis() - now + 49L) / 50L))
-                        : -1;
+                        : regionManager.getTemporaryBlockDecayTicks(null, blockLocation);
                 regionManager.markAsPlayerPlaced(
                         info.ownerId(),
                         blockLocation,
@@ -336,42 +405,6 @@ public class CombatBlockPlacementListener implements Listener {
         if (event.getEntity() instanceof FallingBlock fallingBlock) {
             trackedFallingBlocks.remove(fallingBlock.getUniqueId());
         }
-    }
-
-    @EventHandler
-    public void onCombatFullEnd(PlayerCombatFullEndEvent event) {
-        if (event.getPlayer() != null) {
-            fluffyCombat.getRegionManager().clearPlacedBlocks(event.getPlayer().getUniqueId());
-        }
-    }
-
-    @EventHandler
-    public void onCombatTagEnd(CombatTagEndEvent event) {
-        if (event.getCombatTag() == null) {
-            return;
-        }
-        UUID victimId = event.getCombatTag().getVictim() != null ? event.getCombatTag().getVictim().getUniqueId() : null;
-        if (victimId != null && !fluffyCombat.getCombatManager().hasTags(victimId)) {
-            fluffyCombat.getRegionManager().clearPlacedBlocks(victimId);
-        }
-
-        UUID attackerId = event.getCombatTag().getAttacker() != null ? event.getCombatTag().getAttacker().getUniqueId() : null;
-        if (attackerId != null && !fluffyCombat.getCombatManager().hasTags(attackerId)) {
-            fluffyCombat.getRegionManager().clearPlacedBlocks(attackerId);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlayerDeath(PlayerDeathEvent event) {
-        Player player = event.getEntity();
-        if (!fluffyCombat.getCombatManager().hasTags(player)) {
-            fluffyCombat.getRegionManager().clearPlacedBlocks(player.getUniqueId());
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        fluffyCombat.getRegionManager().clearPlacedBlocks(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(ignoreCancelled = true)

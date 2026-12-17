@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.Set;
 
@@ -31,6 +32,13 @@ public class RegionWallListener implements Listener {
                 }
             }
         }, null, 5, 10);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        if (fluffy.getRegionManager() != null) {
+            fluffy.getRegionManager().clearBarrierTracking(event.getPlayer().getUniqueId());
+        }
     }
 
     @EventHandler

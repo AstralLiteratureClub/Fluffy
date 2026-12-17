@@ -155,9 +155,9 @@ public abstract class RegionManager implements Manager {
     }
 
     protected final FluffyCombat fluffy;
-    private final Map<UUID, Set<Location>> barrierLocations = new HashMap<>();
-    private final Map<UUID, Map<Location, BlockData>> barrierMaterials = new HashMap<>();
-    private final Map<org.bukkit.Material, BlockData> defaultBlockData = new HashMap<>();
+    private final Map<UUID, Set<Location>> barrierLocations = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<Location, BlockData>> barrierMaterials = new ConcurrentHashMap<>();
+    private final Map<org.bukkit.Material, BlockData> defaultBlockData = new ConcurrentHashMap<>();
 
     private final Map<Location, PlacedBlock> placedBlocks = new ConcurrentHashMap<>();
     private final Map<UUID, Set<Location>> playerPlacedBlocks = new ConcurrentHashMap<>();
@@ -209,7 +209,10 @@ public abstract class RegionManager implements Manager {
 
     public int getTemporaryBlockDecayTicks(@Nullable Player player, Location location) {
         if (fluffy != null && fluffy.getCombatConfig() != null) {
-            return fluffy.getCombatConfig().getTemporaryBlockTicks();
+            int ticks = fluffy.getCombatConfig().getTemporaryBlockTicks();
+            if (ticks > 0) {
+                return ticks;
+            }
         }
         return 200;
     }
@@ -218,6 +221,10 @@ public abstract class RegionManager implements Manager {
 
     public boolean canUseRespawnAnchorInCombat(@Nullable Player player, Location location) {
         return canBuildWhileInCombat(player, location);
+    }
+
+    private static Location normalizeBlockLocation(Location location) {
+        return new Location(location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ());
     }
 
     public void markAsPlayerPlaced(Player player, Location location) {
@@ -240,7 +247,7 @@ public abstract class RegionManager implements Manager {
             return;
         }
 
-        Location blockLoc = location.toBlockLocation();
+        Location blockLoc = normalizeBlockLocation(location);
         ChunkPos chunkPos = ChunkPos.of(blockLoc);
         BlockData restoreData = originalBlockData != null
                 ? originalBlockData.clone()
@@ -291,7 +298,7 @@ public abstract class RegionManager implements Manager {
         if (location == null || location.getWorld() == null) {
             return false;
         }
-        return placedBlocks.containsKey(location.toBlockLocation());
+        return placedBlocks.containsKey(normalizeBlockLocation(location));
     }
 
     @Nullable
@@ -299,7 +306,7 @@ public abstract class RegionManager implements Manager {
         if (location == null || location.getWorld() == null) {
             return null;
         }
-        return placedBlocks.get(location.toBlockLocation());
+        return placedBlocks.get(normalizeBlockLocation(location));
     }
 
     @Nullable
@@ -307,7 +314,7 @@ public abstract class RegionManager implements Manager {
         if (location == null || location.getWorld() == null) {
             return null;
         }
-        Location blockLoc = location.toBlockLocation();
+        Location blockLoc = normalizeBlockLocation(location);
         PlacedBlock placed = placedBlocks.remove(blockLoc);
         if (placed == null) {
             return null;
@@ -341,7 +348,7 @@ public abstract class RegionManager implements Manager {
         if (location == null || location.getWorld() == null) {
             return;
         }
-        PlacedBlock placed = placedBlocks.remove(location.toBlockLocation());
+        PlacedBlock placed = placedBlocks.remove(normalizeBlockLocation(location));
         if (placed != null) {
             finishRemovePlacedBlock(placed);
         }
@@ -451,7 +458,7 @@ public abstract class RegionManager implements Manager {
             Block other = block.getRelative(otherFace);
             if (other.getBlockData() instanceof Bed) {
                 block.setBlockData(originalData, false);
-                Location otherLoc = other.getLocation().toBlockLocation();
+                Location otherLoc = normalizeBlockLocation(other.getLocation());
                 PlacedBlock otherPlaced = placedBlocks.remove(otherLoc);
                 if (otherPlaced != null) {
                     otherPlaced.cancelTask();
@@ -471,7 +478,7 @@ public abstract class RegionManager implements Manager {
             Block other = block.getRelative(otherFace);
             if (other.getType() == current.getMaterial()) {
                 block.setBlockData(originalData, false);
-                Location otherLoc = other.getLocation().toBlockLocation();
+                Location otherLoc = normalizeBlockLocation(other.getLocation());
                 PlacedBlock otherPlaced = placedBlocks.remove(otherLoc);
                 if (otherPlaced != null) {
                     otherPlaced.cancelTask();
@@ -563,12 +570,21 @@ public abstract class RegionManager implements Manager {
                     activeInChunk.remove(loc);
                     continue;
                 }
-                boolean expired = placed.getExpiresAtMillis() > 0 && now >= placed.getExpiresAtMillis();
-                boolean combatEnded = fluffy != null
-                        && fluffy.getCombatManager() != null
-                        && !fluffy.getCombatManager().hasTags(placed.getOwnerId());
-                if (expired || combatEnded) {
+                if (placed.getExpiresAtMillis() > 0 && now >= placed.getExpiresAtMillis()) {
                     removePlacedBlock(placed);
+                } else if (placed.getExpiresAtMillis() > now && fluffy != null && fluffy.isEnabled() && !FluffyCombat.isStopping) {
+                    int remainingTicks = Math.max(1, (int) ((placed.getExpiresAtMillis() - now + 49L) / 50L));
+                    placed.cancelTask();
+                    ScheduledTask scheduled = fluffy.getServer().getRegionScheduler().runDelayed(
+                            fluffy,
+                            loc,
+                            task -> removePlacedBlock(placed),
+                            remainingTicks
+                    );
+                    placed.setTask(scheduled);
+                    if (placedBlocks.get(loc) != placed) {
+                        placed.cancelTask();
+                    }
                 }
             }
         }
@@ -578,29 +594,85 @@ public abstract class RegionManager implements Manager {
 
 
     public void clearOldLocations(Player player, Set<Location> locations){
-        if (fluffy.getNpcManager().isNPC(player)){
+        if (player == null) {
             return;
         }
-        if (this.barrierLocations.isEmpty()){
+        if (fluffy.getNpcManager() != null && fluffy.getNpcManager().isNPC(player)){
             return;
         }
-        if (this.barrierLocations.get(player.getUniqueId()) == null ||
-                this.barrierLocations.get(player.getUniqueId()).isEmpty()){
+        Set<Location> tracked = this.barrierLocations.get(player.getUniqueId());
+        if (tracked == null || tracked.isEmpty()){
             return;
         }
-        Set<Location> cloned = new HashSet<>(this.barrierLocations.get(player.getUniqueId()));
-        cloned.removeIf(locations::contains);
+        Set<Location> cloned = new HashSet<>(tracked);
+        if (locations != null && !locations.isEmpty()) {
+            cloned.removeIf(locations::contains);
+        }
 
-        cloned.forEach(loc->clearBlockPlacement(loc, player));
+        tracked.removeAll(cloned);
+        if (tracked.isEmpty()) {
+            this.barrierLocations.remove(player.getUniqueId(), tracked);
+            this.barrierMaterials.remove(player.getUniqueId());
+        }
+
+        for (Location loc : cloned) {
+            clearBlockPlacement(loc, player);
+        }
     }
+
+    public void clearBarrierTracking(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        this.barrierLocations.remove(playerId);
+        this.barrierMaterials.remove(playerId);
+    }
+
     public void checkAndReplaceBarrier(Player player){
 
     }
     public void clearBlockPlacement(Location location, Player player){
-        Block block = location.getBlock();
-        player.sendBlockChange(location, block.getBlockData());
+        if (location == null || player == null || !player.isOnline()) {
+            return;
+        }
+        World world = location.getWorld();
+        if (world == null) {
+            return;
+        }
+
+        Runnable restore = () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            int chunkX = location.getBlockX() >> 4;
+            int chunkZ = location.getBlockZ() >> 4;
+            if (!world.isChunkLoaded(chunkX, chunkZ)) {
+                return;
+            }
+            Block block = location.getBlock();
+            player.sendBlockChange(location, block.getBlockData());
+        };
+
+        if (Bukkit.isOwnedByCurrentRegion(location)) {
+            restore.run();
+        } else if (fluffy != null && fluffy.isEnabled() && !FluffyCombat.isStopping) {
+            fluffy.getServer().getRegionScheduler().execute(fluffy, location, restore);
+        }
     }
     public void handleBlockPlacement(Location location, Player player){
+        if (location == null || player == null || location.getWorld() == null) {
+            return;
+        }
+        if (!Bukkit.isOwnedByCurrentRegion(location)) {
+            if (fluffy != null && fluffy.isEnabled() && !FluffyCombat.isStopping) {
+                fluffy.getServer().getRegionScheduler().execute(fluffy, location, () -> {
+                    if (player.isOnline()) {
+                        handleBlockPlacement(location, player);
+                    }
+                });
+            }
+            return;
+        }
         if (location.getBlock().getType()!= org.bukkit.Material.AIR){
             switch (location.getBlock().getType()){
                 case OAK_SAPLING,
@@ -714,8 +786,7 @@ public abstract class RegionManager implements Manager {
             player.sendBlockChange(location, getBarrier(location).createBlockData());
         }
 
-        barrierLocations.putIfAbsent(player.getUniqueId(), new HashSet<>());
-        barrierLocations.get(player.getUniqueId()).add(location);
+        barrierLocations.computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet()).add(location);
     }
 
     public Pair<BlockFace, Boolean> isMultiFace(Player player, Location location, BlockFace blockFace){
@@ -827,6 +898,5 @@ public abstract class RegionManager implements Manager {
     public enum BlockPlacementRule {
         DENY,
         ALLOW,
-        ALLOW_TEMPORARY,
     }
 }

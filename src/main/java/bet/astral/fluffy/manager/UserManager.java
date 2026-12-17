@@ -84,6 +84,14 @@ public class UserManager implements Manager {
 		return users.get(player.getUniqueId());
 	}
 
+	private CombatUser createUser(UUID id) {
+		CombatUser user = new CombatUser(fluffyCombat, id);
+		if (fluffyCombat.getSettingsDatabase() != null) {
+			fluffyCombat.getSettingsDatabase().loadIntoUser(user);
+		}
+		return user;
+	}
+
 	/**
 	 * Triggered when getPlayer joins the server
 	 * @param player getPlayer
@@ -92,7 +100,7 @@ public class UserManager implements Manager {
 		if (player == null) {
 			return;
 		}
-		users.computeIfAbsent(player.getUniqueId(), id -> new CombatUser(fluffyCombat, id));
+		users.computeIfAbsent(player.getUniqueId(), this::createUser);
 	}
 
 	/**
@@ -116,7 +124,7 @@ public class UserManager implements Manager {
 			UUID uniqueId = fluffyCombat.getNpcManager().getUniqueId(player);
 			return uniqueId != null ? fluffyCombat.getUserManager().getUser(uniqueId) : null;
 		}
-		return users.computeIfAbsent(player.getUniqueId(), id -> new CombatUser(fluffyCombat, id));
+		return users.computeIfAbsent(player.getUniqueId(), this::createUser);
 	}
 
 	public void reassignCombatUser(Player whoToClone, UUID uniqueId) {

@@ -19,7 +19,7 @@ public class FluffyWGFlags {
     public static EnumFlag<RegionManager.Material> ZONE_BARRIER_MATERIAL;
     public static StateFlag ALLOW_HIT_EFFECTS;
     public static StateFlag ALLOW_DEATH_EFFECTS;
-    public static EnumFlag<RegionManager.BlockPlacementRule> COMBAT_BLOCK_PLACEMENT;
+    public static StateFlag COMBAT_BLOCK_PLACEMENT;
     public static IntegerFlag COMBAT_BLOCK_TIME;
     public static StateFlag COMBAT_RESPAWN_ANCHORS;
 
@@ -36,7 +36,7 @@ public class FluffyWGFlags {
         ALLOW_HIT_EFFECTS = create(flags, new StateFlag("flf-allow-death-effects", true));
         ALLOW_DEATH_EFFECTS = create(flags, new StateFlag("flf-allow-death-effects", true));
 
-        COMBAT_BLOCK_PLACEMENT = create(flags, new EnumFlag<>("flf-combat-block-placement", RegionManager.BlockPlacementRule.class));
+        COMBAT_BLOCK_PLACEMENT = create(flags, new StateFlag("flf-combat-block-placement", false));
         COMBAT_BLOCK_TIME = create(flags, new IntegerFlag("flf-combat-block-time"));
         COMBAT_RESPAWN_ANCHORS = create(flags, new StateFlag("flf-combat-respawn-anchors", false));
     }

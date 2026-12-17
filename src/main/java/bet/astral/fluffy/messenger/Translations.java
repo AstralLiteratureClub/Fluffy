@@ -1,5 +1,6 @@
 package bet.astral.fluffy.messenger;
 
+import bet.astral.aura.api.color.VanillaGlowColor;
 import bet.astral.messenger.v2.component.ComponentType;
 import bet.astral.messenger.v2.translation.TranslationKey;
 import bet.astral.messenger.v2.translation.serializer.gson.TranslationGsonHelper;
@@ -9,6 +10,7 @@ import com.google.gson.JsonObject;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.title.Title;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -54,7 +56,7 @@ public class Translations {
 	public static final Translation COMMAND_TAG_INFO_BLOCK = new Translation("commands.tag.tag-block").add(ComponentType.CHAT, text("<yellow>- <white>(Block) <yellow>%who% <white>x%x%<gray>, <white>y%y%<gray>, <white>z%z%<gray>, <white>%world% <gray>(<yellow>%ticks% <gray>ticks)"));
 	public static final Translation COMMAND_TAG_INFO_PLAYER = new Translation("commands.tag.tag-player").add(ComponentType.CHAT, text("<yellow>- <yellow>%who% <gray>(<yellow>%ticks% <gray>ticks)"));
 	public static final Translation LISTENER_COOLDOWN_DEFAULT = new Translation("listener.cooldown.default").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <white>%type%<yellow> for <white>%time% seconds<yellow>."));
-	public static final Translation LISTENER_COOLDOWN_ENDER_PEARL = new Translation("listener.cooldown.minecraft:enderpearl").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <light_purple>Ender Pearl<yellow> for <white>%time% seconds<yellow>."));
+	public static final Translation LISTENER_COOLDOWN_ENDER_PEARL = new Translation("listener.cooldown.minecraft:ender_pearl").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <light_purple>Ender Pearl<yellow> for <white>%time% seconds<yellow>."));
 	public static final Translation LISTENER_COOLDOWN_ENCHANTED_GOLDEN_APPLE = new Translation("listener.cooldown.minecraft:enchanted_golden_apple").add(ComponentType.CHAT, text("<yellow>You're on cooldown with <light_purple>Enchanted Golden Apple<yellow> for <white>%time% seconds<yellow>."));
 	public static final Translation COMBAT_END = new Translation("combat.end").add(ComponentType.CHAT, text("<red>You're no longer in combat!")).add(ComponentType.SUBTITLE, text("<gray>You're no longer in combat!"));
 	public static final Translation COMBAT_LOGGED_BROADCAST = new Translation("combat.logged.broadcast").add(ComponentType.CHAT, text("<white>%player% <dark_red>has logged out while in combat!"));
@@ -123,11 +125,145 @@ public class Translations {
 	public static final Translation REGION_ENTER_IN_COMBAT = new Translation("combat.region.cannot-enter").add(ComponentType.CHAT, text("<red>You are not permitted to enter this region while in combat!"));
 	public static final Translation REGION_ENTER_IN_COMBAT_COMBAT_EXTENDED = new Translation("combat.region.cannot-enter-extended-tag").add(ComponentType.CHAT, text("<red>Your combat tag was extended for trying to attempt to escape!"));
 
+	public static final Translation COMMAND_SETTINGS_DESCRIPTION = new Translation("commands.settings.description").add(ComponentType.CHAT, text("Opens your personal combat display and glow settings."));
+	public static final Translation SETTING_MAIN_TITLE = new Translation("setting.main.title").add(ComponentType.CHAT, text("<gold><bold>Combat Settings"));
+	public static final Translation SETTING_MAIN_BODY = new Translation("setting.main.body").add(ComponentType.CHAT, text("<gray>Choose a category to customize your combat display."));
+	public static final Translation SETTING_BACK_BUTTON = new Translation("setting.button.back").add(ComponentType.CHAT, text("<gray>← Back"));
+	public static final Translation SETTING_CLOSE_BUTTON = new Translation("setting.button.close").add(ComponentType.CHAT, text("Close"));
+	public static final Translation SETTING_RESET_BUTTON = new Translation("setting.button.reset").add(ComponentType.CHAT, text("<red>Reset to Defaults"));
+	public static final Translation SETTING_CATEGORY_SERVER_OFF = new Translation("setting.category.server-off").add(ComponentType.CHAT, text("%label% <dark_red>[Server Off]"));
+	public static final Translation SETTING_CATEGORY_ON = new Translation("setting.category.on").add(ComponentType.CHAT, text("%label% <green>[ON]"));
+	public static final Translation SETTING_CATEGORY_OFF = new Translation("setting.category.off").add(ComponentType.CHAT, text("%label% <red>[OFF]"));
+	public static final Translation SETTING_FEATURE_DISABLED = new Translation("setting.feature-disabled").add(ComponentType.CHAT, text("<red>This combat display is currently disabled by the server."));
+	public static final Translation SETTING_PAGE_BODY = new Translation("setting.page.body").add(ComponentType.CHAT, text("<gray>Click any setting below to toggle or cycle its value."));
+	public static final Translation SETTING_CUSTOMIZATION_DISABLED = new Translation("setting.customization-disabled").add(ComponentType.CHAT, text("<red>Player customization for this section is disabled on this server."));
+	public static final Translation SETTING_OPTION_SELECTED = new Translation("setting.option.selected").add(ComponentType.CHAT, text("<green><bold>✔ %option%"));
+	public static final Translation SETTING_OPTION_SELECTED_TOOLTIP = new Translation("setting.option.selected-tooltip").add(ComponentType.CHAT, text("<green>Currently selected"));
+	public static final Translation SETTING_OPTION_SELECT_TOOLTIP = new Translation("setting.option.select-tooltip").add(ComponentType.CHAT, text("<gray>Click to select"));
+
+	public static final Translation SETTING_VALUE_ENABLED = new Translation("setting.value.enabled").add(ComponentType.CHAT, text("<green>Enabled"));
+	public static final Translation SETTING_VALUE_DISABLED = new Translation("setting.value.disabled").add(ComponentType.CHAT, text("<red>Disabled"));
+
 	public static final Translation SETTING_ACTION_BAR_PAGE = new Translation("setting.action-bar.page").add(ComponentType.CHAT, text("Action Bar Settings"));
-	public static final Translation SETTING_ACTION_BAR_ENABLED = new Translation("setting.action-bar.enabled").add(ComponentType.CHAT, text("Action Bar Enabled"));
-	public static final Translation SETTING_ACTION_BAR_TYPE = new Translation("setting.action-bar.type").add(ComponentType.CHAT, text("Action Bar Type: %design%"));
+	public static final Translation SETTING_ACTION_BAR_ENABLED = new Translation("setting.action-bar.toggle").add(ComponentType.CHAT, text("Action Bar: %value%"));
+	public static final Translation SETTING_ACTION_BAR_TYPE = new Translation("setting.action-bar.mode").add(ComponentType.CHAT, text("Action Bar Mode: %design%"));
+	public static final Translation SETTING_ACTION_BAR_BAR_MODE = new Translation("setting.action-bar.bar-mode").add(ComponentType.CHAT, text("Bar Display: %design%"));
+	public static final Translation SETTING_ACTION_BAR_BAR_MODE_TOOLTIP = new Translation("setting.action-bar.bar-mode.tooltip").add(ComponentType.CHAT, text("<gray>Show opponent health or combat timer as a visual bar in the action bar."));
 	public static final Translation SETTING_ACTION_BAR_HEALTH_MODE = new Translation("setting.action-bar.health-design").add(ComponentType.CHAT, text("Health Design: %design%"));
 	public static final Translation SETTING_ACTION_BAR_TIMER_MODE = new Translation("setting.action-bar.timer-design").add(ComponentType.CHAT, text("Timer Design: %design%"));
+
+	public static final Translation SETTING_BOSS_BAR_PAGE = new Translation("setting.boss-bar.page").add(ComponentType.CHAT, text("Boss Bar Settings"));
+	public static final Translation SETTING_BOSS_BAR_ENABLED = new Translation("setting.boss-bar.enabled").add(ComponentType.CHAT, text("Boss Bar: %value%"));
+	public static final Translation SETTING_BOSS_BAR_MAX_BARS = new Translation("setting.boss-bar.max-bars").add(ComponentType.CHAT, text("Max Boss Bars: <yellow>%value%"));
+	public static final Translation SETTING_BOSS_BAR_MAX_BARS_TOOLTIP = new Translation("setting.boss-bar.max-bars.tooltip").add(ComponentType.CHAT, text("<gray>Maximum simultaneous boss bars shown for active combat tags (1 = latest tag only)."));
+	public static final Translation SETTING_BOSS_BAR_MODE = new Translation("setting.boss-bar.mode").add(ComponentType.CHAT, text("Boss Bar Text: %design%"));
+	public static final Translation SETTING_BOSS_BAR_PROGRESS = new Translation("setting.boss-bar.bar-fill").add(ComponentType.CHAT, text("Bar Fill: %design%"));
+	public static final Translation SETTING_BOSS_BAR_PROGRESS_TOOLTIP = new Translation("setting.boss-bar.bar-fill.tooltip").add(ComponentType.CHAT, text("<gray>Show opponent health or combat timer as the boss bar fill."));
+	public static final Translation SETTING_BOSS_BAR_COLOR = new Translation("setting.boss-bar.color").add(ComponentType.CHAT, text("Boss Bar Color: %design%"));
+	public static final Translation SETTING_BOSS_BAR_COLOR_TOOLTIP = new Translation("setting.boss-bar.color.tooltip").add(ComponentType.CHAT, text("<gray>Click to open the boss bar color picker."));
+	public static final Translation SETTING_BOSS_BAR_COLOR_MENU_TITLE = new Translation("setting.boss-bar.color.menu-title").add(ComponentType.CHAT, text("<gold><bold>Select Boss Bar Color"));
+	public static final Translation SETTING_BOSS_BAR_COLOR_MENU_BODY = new Translation("setting.boss-bar.color.menu-body").add(ComponentType.CHAT, text("<gray>Click any color to select it for your combat boss bar."));
+	public static final Translation SETTING_BOSS_BAR_OVERLAY = new Translation("setting.boss-bar.overlay").add(ComponentType.CHAT, text("Boss Bar Style: %design%"));
+	public static final Translation SETTING_BOSS_BAR_HEALTH_MODE = new Translation("setting.boss-bar.health-design").add(ComponentType.CHAT, text("Health Design: %design%"));
+	public static final Translation SETTING_BOSS_BAR_TIMER_MODE = new Translation("setting.boss-bar.timer-design").add(ComponentType.CHAT, text("Timer Design: %design%"));
+
+	public static final Translation SETTING_GLOW_PAGE = new Translation("setting.glow.page").add(ComponentType.CHAT, text("Glow Settings"));
+	public static final Translation SETTING_GLOW_BODY = new Translation("setting.glow.body").add(ComponentType.CHAT, text("<gray>Customize combat outline glow visibility and colors."));
+	public static final Translation SETTING_GLOW_SERVER_DISABLED = new Translation("setting.glow.server-disabled").add(ComponentType.CHAT, text("<red>Combat glow is currently disabled by the server."));
+	public static final Translation SETTING_GLOW_LATEST_TOGGLE = new Translation("setting.glow.latest.toggle").add(ComponentType.CHAT, text("<white>Latest Tag Glow: %value%"));
+	public static final Translation SETTING_GLOW_LATEST_COLOR = new Translation("setting.glow.latest.color").add(ComponentType.CHAT, text("<white>Latest Glow Color: %color%"));
+	public static final Translation SETTING_GLOW_LATEST_COLOR_TITLE = new Translation("setting.glow.latest.color.menu-title").add(ComponentType.CHAT, text("<gold><bold>Latest Glow Color"));
+	public static final Translation SETTING_GLOW_TAGGED_TOGGLE = new Translation("setting.glow.tagged.toggle").add(ComponentType.CHAT, text("<white>All Tagged Glow: %value%"));
+	public static final Translation SETTING_GLOW_TAGGED_COLOR = new Translation("setting.glow.tagged.color").add(ComponentType.CHAT, text("<white>Tagged Glow Color: %color%"));
+	public static final Translation SETTING_GLOW_TAGGED_COLOR_TITLE = new Translation("setting.glow.tagged.color.menu-title").add(ComponentType.CHAT, text("<gold><bold>Tagged Glow Color"));
+	public static final Translation SETTING_GLOW_REJOINED_TOGGLE = new Translation("setting.glow.rejoined.toggle").add(ComponentType.CHAT, text("<white>Combat Logged Glow: %value%"));
+	public static final Translation SETTING_GLOW_REJOINED_COLOR = new Translation("setting.glow.rejoined.color").add(ComponentType.CHAT, text("<white>Rejoined Glow Color: %color%"));
+	public static final Translation SETTING_GLOW_REJOINED_COLOR_TITLE = new Translation("setting.glow.rejoined.color.menu-title").add(ComponentType.CHAT, text("<gold><bold>Rejoined Glow Color"));
+	public static final Translation SETTING_GLOW_COLOR_TOOLTIP = new Translation("setting.glow.color.tooltip").add(ComponentType.CHAT, text("<gray>Click to open the glow color picker."));
+	public static final Translation SETTING_GLOW_COLOR_MENU_BODY = new Translation("setting.glow.color.menu-body").add(ComponentType.CHAT, text("<gray>Click any color to select it, or choose Server Default."));
+	public static final Translation SETTING_GLOW_DISABLE_ALL = new Translation("setting.glow.disable-all").add(ComponentType.CHAT, text("<red>Disable All Glowing Toggles"));
+
+	// Enum value translations: ActionBarMode
+	public static final Translation SETTING_VALUE_ACTION_BAR_MODE_TIMER = new Translation("setting.value.action-bar-mode.timer").add(ComponentType.CHAT, text("Timer"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_MODE_HEALTH = new Translation("setting.value.action-bar-mode.health").add(ComponentType.CHAT, text("Health"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_MODE_BOTH = new Translation("setting.value.action-bar-mode.both").add(ComponentType.CHAT, text("Health & Timer"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_MODE_SWITCH_HEALTH_TIMER = new Translation("setting.value.action-bar-mode.switch-health-timer").add(ComponentType.CHAT, text("Switch (Health / Timer)"));
+
+	// Enum value translations: ActionBarBarMode
+	public static final Translation SETTING_VALUE_ACTION_BAR_BAR_MODE_NONE = new Translation("setting.value.action-bar-bar-mode.none").add(ComponentType.CHAT, text("<gray>Off"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_BAR_MODE_TIMER = new Translation("setting.value.action-bar-bar-mode.timer").add(ComponentType.CHAT, text("<yellow>Timer Bar"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_BAR_MODE_HEALTH = new Translation("setting.value.action-bar-bar-mode.health").add(ComponentType.CHAT, text("<red>Health Bar"));
+	public static final Translation SETTING_VALUE_ACTION_BAR_BAR_MODE_SWITCH_HEALTH_TIMER = new Translation("setting.value.action-bar-bar-mode.switch-health-timer").add(ComponentType.CHAT, text("<aqua>Switch (Health / Timer)"));
+
+	// Enum value translations: HealthDesign
+	public static final Translation SETTING_VALUE_HEALTH_DESIGN_PRECISE = new Translation("setting.value.health-design.precise").add(ComponentType.CHAT, text("18.74"));
+	public static final Translation SETTING_VALUE_HEALTH_DESIGN_ROUNDED = new Translation("setting.value.health-design.rounded").add(ComponentType.CHAT, text("18.7"));
+	public static final Translation SETTING_VALUE_HEALTH_DESIGN_INTEGER = new Translation("setting.value.health-design.integer").add(ComponentType.CHAT, text("19"));
+
+	// Enum value translations: TimerDesign
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_MINUTES_AND_SECONDS_ROUNDED_DECIMAL = new Translation("setting.value.timer-design.minutes-and-seconds-rounded-decimal").add(ComponentType.CHAT, text("0m 15.5s"));
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_MINUTES_AND_SECONDS_ROUNDED = new Translation("setting.value.timer-design.minutes-and-seconds-rounded").add(ComponentType.CHAT, text("0m 16s"));
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_MINUTES_AND_SECONDS_DECIMAL = new Translation("setting.value.timer-design.minutes-and-seconds-decimal").add(ComponentType.CHAT, text("0:15.5"));
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_MINUTES_AND_SECONDS = new Translation("setting.value.timer-design.minutes-and-seconds").add(ComponentType.CHAT, text("0:16"));
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_SECONDS_ROUNDED = new Translation("setting.value.timer-design.seconds-rounded").add(ComponentType.CHAT, text("15.5s"));
+	public static final Translation SETTING_VALUE_TIMER_DESIGN_SECONDS = new Translation("setting.value.timer-design.seconds").add(ComponentType.CHAT, text("16s"));
+
+	// Enum value translations: BossBarMode
+	public static final Translation SETTING_VALUE_BOSS_BAR_MODE_TIMER = new Translation("setting.value.boss-bar-mode.timer").add(ComponentType.CHAT, text("Timer"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_MODE_HEALTH = new Translation("setting.value.boss-bar-mode.health").add(ComponentType.CHAT, text("Health"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_MODE_BOTH = new Translation("setting.value.boss-bar-mode.both").add(ComponentType.CHAT, text("Health & Timer"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_MODE_SWITCH_HEALTH_TIMER = new Translation("setting.value.boss-bar-mode.switch-health-timer").add(ComponentType.CHAT, text("Switch (Health / Timer)"));
+
+	// Enum value translations: BossBarProgressMode
+	public static final Translation SETTING_VALUE_BOSS_BAR_PROGRESS_TIMER = new Translation("setting.value.boss-bar-progress.timer").add(ComponentType.CHAT, text("<yellow>Timer Bar"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_PROGRESS_HEALTH = new Translation("setting.value.boss-bar-progress.health").add(ComponentType.CHAT, text("<red>Health Bar"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_PROGRESS_SWITCH_HEALTH_TIMER = new Translation("setting.value.boss-bar-progress.switch-health-timer").add(ComponentType.CHAT, text("<aqua>Switch (Health / Timer)"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_PROGRESS_FULL = new Translation("setting.value.boss-bar-progress.full").add(ComponentType.CHAT, text("<gray>Always Full"));
+
+	// Enum value translations: BossBarColorSetting
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_RED = new Translation("setting.value.boss-bar-color.red").add(ComponentType.CHAT, text("<red>Red"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_PINK = new Translation("setting.value.boss-bar-color.pink").add(ComponentType.CHAT, text("<light_purple>Pink"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_BLUE = new Translation("setting.value.boss-bar-color.blue").add(ComponentType.CHAT, text("<blue>Blue"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_GREEN = new Translation("setting.value.boss-bar-color.green").add(ComponentType.CHAT, text("<green>Green"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_YELLOW = new Translation("setting.value.boss-bar-color.yellow").add(ComponentType.CHAT, text("<yellow>Yellow"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_PURPLE = new Translation("setting.value.boss-bar-color.purple").add(ComponentType.CHAT, text("<dark_purple>Purple"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_COLOR_WHITE = new Translation("setting.value.boss-bar-color.white").add(ComponentType.CHAT, text("<white>White"));
+
+	// Enum value translations: BossBarOverlaySetting
+	public static final Translation SETTING_VALUE_BOSS_BAR_OVERLAY_PROGRESS = new Translation("setting.value.boss-bar-overlay.progress").add(ComponentType.CHAT, text("Solid"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_OVERLAY_NOTCHED_6 = new Translation("setting.value.boss-bar-overlay.notched-6").add(ComponentType.CHAT, text("6 Segments"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_OVERLAY_NOTCHED_10 = new Translation("setting.value.boss-bar-overlay.notched-10").add(ComponentType.CHAT, text("10 Segments"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_OVERLAY_NOTCHED_12 = new Translation("setting.value.boss-bar-overlay.notched-12").add(ComponentType.CHAT, text("12 Segments"));
+	public static final Translation SETTING_VALUE_BOSS_BAR_OVERLAY_NOTCHED_20 = new Translation("setting.value.boss-bar-overlay.notched-20").add(ComponentType.CHAT, text("20 Segments"));
+
+	// Enum value translations: VanillaGlowColor
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DEFAULT = new Translation("setting.value.glow-color.default").add(ComponentType.CHAT, text("<gray>Server Default"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_BLACK = new Translation("setting.value.glow-color.black").add(ComponentType.CHAT, text("<black>Black"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_BLUE = new Translation("setting.value.glow-color.dark-blue").add(ComponentType.CHAT, text("<dark_blue>Dark Blue"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_GREEN = new Translation("setting.value.glow-color.dark-green").add(ComponentType.CHAT, text("<dark_green>Dark Green"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_AQUA = new Translation("setting.value.glow-color.dark-aqua").add(ComponentType.CHAT, text("<dark_aqua>Dark Aqua"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_RED = new Translation("setting.value.glow-color.dark-red").add(ComponentType.CHAT, text("<dark_red>Dark Red"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_PURPLE = new Translation("setting.value.glow-color.dark-purple").add(ComponentType.CHAT, text("<dark_purple>Dark Purple"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_GOLD = new Translation("setting.value.glow-color.gold").add(ComponentType.CHAT, text("<gold>Gold"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_GRAY = new Translation("setting.value.glow-color.gray").add(ComponentType.CHAT, text("<gray>Gray"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_DARK_GRAY = new Translation("setting.value.glow-color.dark-gray").add(ComponentType.CHAT, text("<dark_gray>Dark Gray"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_BLUE = new Translation("setting.value.glow-color.blue").add(ComponentType.CHAT, text("<blue>Blue"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_GREEN = new Translation("setting.value.glow-color.green").add(ComponentType.CHAT, text("<green>Green"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_AQUA = new Translation("setting.value.glow-color.aqua").add(ComponentType.CHAT, text("<aqua>Aqua"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_RED = new Translation("setting.value.glow-color.red").add(ComponentType.CHAT, text("<red>Red"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_LIGHT_PURPLE = new Translation("setting.value.glow-color.light-purple").add(ComponentType.CHAT, text("<light_purple>Light Purple"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_YELLOW = new Translation("setting.value.glow-color.yellow").add(ComponentType.CHAT, text("<yellow>Yellow"));
+	public static final Translation SETTING_VALUE_GLOW_COLOR_WHITE = new Translation("setting.value.glow-color.white").add(ComponentType.CHAT, text("<white>White"));
+
+	public static final Translation COMBAT_ACTION_BAR_TIMER = new Translation("combat.display.action-bar.timer").add(ComponentType.CHAT, text("<red>⚔ In Combat <gray>| <white>%opponent% <gray>| <yellow>%timer%"));
+	public static final Translation COMBAT_ACTION_BAR_HEALTH = new Translation("combat.display.action-bar.health").add(ComponentType.CHAT, text("<red>⚔ %opponent% <gray>| <red>%health%/%max_health% ❤"));
+	public static final Translation COMBAT_ACTION_BAR_BOTH = new Translation("combat.display.action-bar.both").add(ComponentType.CHAT, text("<red>⚔ %opponent% <gray>| <red>%health%/%max_health% ❤ <gray>| <yellow>%timer%"));
+	public static final Translation COMBAT_ACTION_BAR_BLOCK = new Translation("combat.display.action-bar.block").add(ComponentType.CHAT, text("<red>⚔ In Combat <gray>| <white>%opponent% <gray>| <yellow>%timer%"));
+
+	public static final Translation COMBAT_BOSS_BAR_TIMER = new Translation("combat.display.boss-bar.timer").add(ComponentType.CHAT, text("<red><bold>⚔ In Combat</bold> <gray>| <white>%opponent% <gray>| <yellow>%timer%"));
+	public static final Translation COMBAT_BOSS_BAR_HEALTH = new Translation("combat.display.boss-bar.health").add(ComponentType.CHAT, text("<red><bold>⚔ %opponent%</bold> <gray>| <red>%health%/%max_health% ❤"));
+	public static final Translation COMBAT_BOSS_BAR_BOTH = new Translation("combat.display.boss-bar.both").add(ComponentType.CHAT, text("<red><bold>⚔ %opponent%</bold> <gray>| <red>%health%/%max_health% ❤ <gray>| <yellow>%timer%"));
+	public static final Translation COMBAT_BOSS_BAR_BLOCK = new Translation("combat.display.boss-bar.block").add(ComponentType.CHAT, text("<red><bold>⚔ In Combat</bold> <gray>| <white>%opponent% <gray>| <yellow>%timer%"));
 
 	public static final Translation NEW_PLAYER_PROTECTION_INFORM_ATTACKER = new Translation("new-player.protection.inform-attacker").add(ComponentType.CHAT, text("<white>%player% <red>is currently protected"));
 	public static final Translation NEW_PLAYER_PROTECTION_INFORM_VICTIM = new Translation("new-player.protection.inform-victim").add(ComponentType.CHAT, text("<green>You are protected from player combat for <white>%time_left% <green>seconds"));
@@ -293,6 +429,44 @@ public class Translations {
 			text("<yellow>/leaderboard admin list</yellow> <gray>- List all leaderboard holograms").appendNewline(),
 			text("<yellow>/leaderboard admin update [name]</yellow> <gray>- Force immediate hologram refresh")
 	);
+	public static final Translation LEADERBOARD_TYPE_KILLS = new Translation("leaderboards.type.kills").add(ComponentType.CHAT, text("Kills"));
+	public static final Translation LEADERBOARD_TYPE_DEATHS = new Translation("leaderboards.type.deaths").add(ComponentType.CHAT, text("Deaths"));
+	public static final Translation LEADERBOARD_TYPE_KILLSTREAK = new Translation("leaderboards.type.killstreak").add(ComponentType.CHAT, text("Killstreak"));
+	public static final Translation LEADERBOARD_TYPE_CURRENT_KILLSTREAK = new Translation("leaderboards.type.current_killstreak").add(ComponentType.CHAT, text("Current Killstreak"));
+	public static final Translation LEADERBOARD_TYPE_DEATHSTREAK = new Translation("leaderboards.type.deathstreak").add(ComponentType.CHAT, text("Deathstreak"));
+	public static final Translation LEADERBOARD_TYPE_CURRENT_DEATHSTREAK = new Translation("leaderboards.type.current_deathstreak").add(ComponentType.CHAT, text("Current Deathstreak"));
+	public static final Translation LEADERBOARD_TYPE_COMBAT_LOGS = new Translation("leaderboards.type.combat_logs").add(ComponentType.CHAT, text("Combat Logs"));
+	public static final Translation LEADERBOARD_TYPE_TOTEMS_POPPED = new Translation("leaderboards.type.totems_popped").add(ComponentType.CHAT, text("Totems Popped"));
+	public static final Translation LEADERBOARD_TYPE_TOTEMS_USED = new Translation("leaderboards.type.totems_used").add(ComponentType.CHAT, text("Totems Used"));
+	public static final Translation LEADERBOARD_TYPE_CRYSTAL_KILLS = new Translation("leaderboards.type.crystal_kills").add(ComponentType.CHAT, text("Crystal Kills"));
+	public static final Translation LEADERBOARD_TYPE_ANCHOR_KILLS = new Translation("leaderboards.type.anchor_kills").add(ComponentType.CHAT, text("Anchor Kills"));
+	public static final Translation LEADERBOARD_TYPE_TNT_KILLS = new Translation("leaderboards.type.tnt_kills").add(ComponentType.CHAT, text("TNT Kills"));
+	public static final Translation LEADERBOARD_TYPE_BED_KILLS = new Translation("leaderboards.type.bed_kills").add(ComponentType.CHAT, text("Bed Kills"));
+	public static final Translation LEADERBOARD_TYPE_UNKNOWN = new Translation("leaderboards.type.unknown").add(ComponentType.CHAT, text("Unknown"));
+
+	public static Translation getGlowColorTranslation(@Nullable VanillaGlowColor color) {
+		if (color == null) {
+			return SETTING_VALUE_GLOW_COLOR_DEFAULT;
+		}
+		return switch (color) {
+			case BLACK -> SETTING_VALUE_GLOW_COLOR_BLACK;
+			case DARK_BLUE -> SETTING_VALUE_GLOW_COLOR_DARK_BLUE;
+			case DARK_GREEN -> SETTING_VALUE_GLOW_COLOR_DARK_GREEN;
+			case DARK_AQUA -> SETTING_VALUE_GLOW_COLOR_DARK_AQUA;
+			case DARK_RED -> SETTING_VALUE_GLOW_COLOR_DARK_RED;
+			case DARK_PURPLE -> SETTING_VALUE_GLOW_COLOR_DARK_PURPLE;
+			case GOLD -> SETTING_VALUE_GLOW_COLOR_GOLD;
+			case GRAY -> SETTING_VALUE_GLOW_COLOR_GRAY;
+			case DARK_GRAY -> SETTING_VALUE_GLOW_COLOR_DARK_GRAY;
+			case BLUE -> SETTING_VALUE_GLOW_COLOR_BLUE;
+			case GREEN -> SETTING_VALUE_GLOW_COLOR_GREEN;
+			case AQUA -> SETTING_VALUE_GLOW_COLOR_AQUA;
+			case RED -> SETTING_VALUE_GLOW_COLOR_RED;
+			case LIGHT_PURPLE -> SETTING_VALUE_GLOW_COLOR_LIGHT_PURPLE;
+			case YELLOW -> SETTING_VALUE_GLOW_COLOR_YELLOW;
+			case WHITE -> SETTING_VALUE_GLOW_COLOR_WHITE;
+		};
+	}
 
 
 	public static Collection<bet.astral.messenger.v2.translation.Translation> getTranslations(){

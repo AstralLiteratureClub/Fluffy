@@ -135,7 +135,7 @@ public class LeaderboardCommand extends FluffyCommand {
         fluffy().getLeaderboardManager().createOrUpdateHologram(name, type, player.getLocation());
         messenger.message(sender, Translations.LEADERBOARD_ADMIN_SET_SUCCESS,
                 Placeholder.of("name", name),
-                Placeholder.of("type", type.getDisplayName())
+                Placeholder.of("type", resolveTypeName(type))
         );
     }
 
@@ -169,13 +169,22 @@ public class LeaderboardCommand extends FluffyCommand {
         for (HologramLeaderboard hl : holograms.values()) {
             messenger.message(sender, Translations.LEADERBOARD_ADMIN_LIST_ENTRY,
                     Placeholder.of("name", hl.getName()),
-                    Placeholder.of("type", hl.getType() != null ? hl.getType().getDisplayName() : "Unknown"),
+                    Placeholder.of("type", resolveTypeName(hl.getType())),
                     Placeholder.of("world", hl.getWorldName()),
                     Placeholder.of("x", String.format(Locale.ROOT, "%.1f", hl.getX())),
                     Placeholder.of("y", String.format(Locale.ROOT, "%.1f", hl.getY())),
                     Placeholder.of("z", String.format(Locale.ROOT, "%.1f", hl.getZ()))
             );
         }
+    }
+
+    private net.kyori.adventure.text.Component resolveTypeName(@org.jetbrains.annotations.Nullable LeaderboardType type) {
+        bet.astral.messenger.v2.translation.TranslationKey key = type != null ? type.getDisplayNameKey() : Translations.LEADERBOARD_TYPE_UNKNOWN;
+        net.kyori.adventure.text.Component parsed;
+        synchronized (messenger) {
+            parsed = messenger.disablePrefixForNextParse().parseComponent(key, Locale.US, bet.astral.messenger.v2.component.ComponentType.CHAT);
+        }
+        return parsed != null ? parsed : net.kyori.adventure.text.Component.text(type != null ? type.getId() : key.getKey());
     }
 
     private void handleAdminUpdate(@NonNull CommandContext<? extends CommandSender> context) {

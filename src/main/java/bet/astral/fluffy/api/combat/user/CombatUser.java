@@ -66,9 +66,9 @@ public class CombatUser {
 	 * Glowing
 	 */
 
-	private boolean showGlowingLatest;
-	private boolean showGlowingTagged;
-	private boolean showGlowingTagReLogged;
+	private boolean showGlowingLatest = true;
+	private boolean showGlowingTagged = true;
+	private boolean showGlowingTagReLogged = true;
 
 	// Custom Glowing color support
 	@Getter(NONE)
@@ -185,6 +185,7 @@ public class CombatUser {
 		return this;
 	}
 
+	@SuppressWarnings("unchecked")
 	public <T> CombatUser setSetting(Setting<T> setting, T value) {
 		if (this.settings.get(setting.getUniqueId()) == null) {
 			this.settings.put(setting.getUniqueId(), setting.clone());
@@ -193,10 +194,30 @@ public class CombatUser {
 		return this;
 	}
 
+	@SuppressWarnings("unchecked")
 	public <T> Setting<T> getSetting(Setting<T> setting) {
 		if (settings.get(setting.getUniqueId()) == null) {
 			setSetting(setting, setting.getValue());
 		}
 		return (Setting<T>) settings.get(setting.getUniqueId());
+	}
+
+	public boolean hasSetting(Setting<?> setting) {
+		return setting != null && settings.containsKey(setting.getUniqueId());
+	}
+
+	public void removeSetting(Setting<?> setting) {
+		if (setting != null) {
+			settings.remove(setting.getUniqueId());
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	public <T> T getEffectiveSettingValue(Setting<T> setting) {
+		Setting<?> stored = settings.get(setting.getUniqueId());
+		if (stored != null) {
+			return ((Setting<T>) stored).getValue();
+		}
+		return setting.getValue();
 	}
 }
