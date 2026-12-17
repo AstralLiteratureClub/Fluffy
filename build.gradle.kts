@@ -113,7 +113,7 @@ dependencies {
     paperLibrary(libs.bundles.jeff.media)
     paperLibrary(libs.classgraph)
 
-    implementation("bet.astral:messenger:2.5.1-8")
+//    implementation("bet.astral:messenger:2.5.1-8")
 
     // External server plugins (compileOnly)
     compileOnly(libs.placeholderapi)
